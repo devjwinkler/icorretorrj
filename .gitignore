@@ -6,6 +6,9 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.admin.example
+!.env.migrate.example
+!.env.test.example
 
 # Logs
 *.log

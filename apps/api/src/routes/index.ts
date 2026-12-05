@@ -1,0 +1,19 @@
+import { Router } from "express";
+
+import { authRoutes } from "./auth.routes.js";
+import { categoriaRoutes } from "./categoria.routes.js";
+import { configuracaoRoutes } from "./configuracao.routes.js";
+import { healthRoutes } from "./health.routes.js";
+import { identidadeVisualRoutes } from "./identidade-visual.routes.js";
+import { imovelRoutes } from "./imovel.routes.js";
+import { logotipoImobiliariaRoutes } from "./logotipo-imobiliaria.routes.js";
+
+export const routes = Router();
+
+routes.use(healthRoutes);
+routes.use(authRoutes);
+routes.use(imovelRoutes);
+routes.use(identidadeVisualRoutes);
+routes.use(logotipoImobiliariaRoutes);
+routes.use(configuracaoRoutes);
+routes.use(categoriaRoutes);

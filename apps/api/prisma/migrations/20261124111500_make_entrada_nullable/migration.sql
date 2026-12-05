@@ -1,0 +1,7 @@
+BEGIN;
+
+ALTER TABLE "imoveis"
+    ALTER COLUMN "entrada" DROP DEFAULT,
+    ALTER COLUMN "entrada" DROP NOT NULL;
+
+COMMIT;

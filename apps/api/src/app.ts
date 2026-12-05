@@ -1,19 +1,22 @@
+import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 
-const webOrigin = process.env.WEB_ORIGIN ?? "http://localhost:5173";
+import { env } from "./config/env.js";
+import { handleUnexpectedError } from "./middlewares/error.middleware.js";
+import { routes } from "./routes/index.js";
 
 export const app = express();
 
 app.use(helmet());
 app.use(
   cors({
-    origin: webOrigin,
+    origin: env.WEB_ORIGIN,
+    credentials: true,
   }),
 );
 app.use(express.json());
-
-app.get("/health", (_request, response) => {
-  response.status(200).json({ status: "ok" });
-});
+app.use(cookieParser());
+app.use(routes);
+app.use(handleUnexpectedError);

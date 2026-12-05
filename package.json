@@ -13,11 +13,23 @@
     "dev": "concurrently -n api,web -c blue,green \"npm run dev --workspace=@icorretor/api\" \"npm run dev --workspace=@icorretor/web\"",
     "dev:api": "npm run dev --workspace=@icorretor/api",
     "dev:web": "npm run dev --workspace=@icorretor/web",
+    "admin:bootstrap": "npm run admin:bootstrap --workspace=@icorretor/api",
+    "db:migrate:deploy": "npm run db:migrate:deploy --workspace=@icorretor/api",
+    "db:migrate:status": "npm run db:migrate:status --workspace=@icorretor/api",
+    "test": "npm run test --workspace=@icorretor/api",
     "build": "npm run build --workspace=@icorretor/api && npm run build --workspace=@icorretor/web",
     "typecheck": "npm run typecheck --workspace=@icorretor/api && npm run typecheck --workspace=@icorretor/web",
     "start": "npm run start --workspace=@icorretor/api"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.2": true,
+    "@prisma/engines@6.19.2": true,
+    "bcrypt@6.0.0": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.25.12": true,
+    "prisma@6.19.2": true
   }
 }

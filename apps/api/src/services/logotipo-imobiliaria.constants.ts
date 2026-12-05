@@ -1,0 +1,7 @@
+import { STORAGE_UPLOAD_DEADLINE_MS } from "./image-cleanup.constants.js";
+
+export const LOGO_UPLOAD_RESERVATION_LEASE_MS = 90_000;
+export const LOGO_UPLOAD_RESERVATION_HEARTBEAT_MS = 10_000;
+export const LOGO_UPLOAD_RECOVERY_GRACE_MS = 120_000;
+export const LOGO_UPLOAD_RESERVATION_DEADLINE_MS = STORAGE_UPLOAD_DEADLINE_MS;
+export const LOGOTIPO_CONFIG_KEY = "logotipo_imobiliaria";

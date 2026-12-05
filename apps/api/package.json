@@ -5,21 +5,43 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "admin:bootstrap": "tsx src/scripts/bootstrap-admin.ts",
+    "admin:reset-password": "tsx src/scripts/reset-admin-password.ts",
+    "db:migrate:deploy": "tsx src/scripts/run-prisma-migrate.ts deploy",
+    "db:migrate:status": "tsx src/scripts/run-prisma-migrate.ts status",
+    "images:cleanup-rearm": "tsx src/scripts/rearm-image-cleanup.ts",
+    "test": "vitest run",
     "build": "tsc --project tsconfig.json",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "start": "node dist/server.js"
   },
   "dependencies": {
+    "@inquirer/prompts": "^8.8.0",
+    "@aws-sdk/client-s3": "^3.0.0",
+    "@prisma/client": "^6.19.2",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
     "express": "^5.1.0",
-    "helmet": "^8.1.0"
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.1.0",
+    "multer": "^2.5.0",
+    "sharp": "^0.35.5",
+    "zod": "^3.24.4"
   },
   "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.15.21",
+    "@types/supertest": "^7.2.1",
+    "prisma": "^6.19.2",
+    "supertest": "^7.3.2",
     "tsx": "^4.19.4",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "vitest": "^5.1.1"
   }
 }
