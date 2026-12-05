@@ -1,0 +1,94 @@
+import { useState } from "react";
+
+import CompanySettingsPage from "./CompanySettingsPage";
+import IdentityVisualSettingsPage from "./IdentityVisualSettingsPage";
+import LogoSettingsPage from "./LogoSettingsPage";
+import type { LogotipoMetadadosApi } from "../services/logotipo-api";
+
+type SettingsSection = "company" | "visual" | "logo";
+
+interface SettingsPageProps {
+  logotipo: LogotipoMetadadosApi | null;
+  onLogotipoChange: (logotipo: LogotipoMetadadosApi | null) => void;
+}
+
+export default function SettingsPage({
+  logotipo,
+  onLogotipoChange,
+}: SettingsPageProps) {
+  const [activeSection, setActiveSection] =
+    useState<SettingsSection>("company");
+  const [visualSectionVisited, setVisualSectionVisited] = useState(false);
+  const [logoSectionVisited, setLogoSectionVisited] = useState(false);
+
+  function showVisualSettings() {
+    setVisualSectionVisited(true);
+    setActiveSection("visual");
+  }
+
+  function showLogoSettings() {
+    setLogoSectionVisited(true);
+    setActiveSection("logo");
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl">
+      <nav
+        aria-label="Seções de configurações"
+        className="mb-6 flex gap-2 overflow-x-auto border-b border-border"
+      >
+        <button
+          type="button"
+          aria-current={activeSection === "company" ? "page" : undefined}
+          onClick={() => setActiveSection("company")}
+          className={`shrink-0 border-b-2 px-3 py-3 text-sm font-medium transition ${
+            activeSection === "company"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Dados da imobiliária
+        </button>
+        <button
+          type="button"
+          aria-current={activeSection === "visual" ? "page" : undefined}
+          onClick={showVisualSettings}
+          className={`shrink-0 border-b-2 px-3 py-3 text-sm font-medium transition ${
+            activeSection === "visual"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Identidade visual
+        </button>
+        <button
+          type="button"
+          aria-current={activeSection === "logo" ? "page" : undefined}
+          onClick={showLogoSettings}
+          className={`shrink-0 border-b-2 px-3 py-3 text-sm font-medium transition ${
+            activeSection === "logo"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Logotipo
+        </button>
+      </nav>
+
+      <div hidden={activeSection !== "company"}>
+        <CompanySettingsPage />
+      </div>
+      <div hidden={activeSection !== "visual"}>
+        {visualSectionVisited && <IdentityVisualSettingsPage />}
+      </div>
+      <div hidden={activeSection !== "logo"}>
+        {logoSectionVisited && (
+          <LogoSettingsPage
+            logotipo={logotipo}
+            onLogotipoChange={onLogotipoChange}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

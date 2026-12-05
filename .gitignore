@@ -2,6 +2,7 @@
 node_modules/
 dist/
 coverage/
+build/
 
 # Environment variables and secrets
 .env
@@ -23,6 +24,8 @@ pnpm-debug.log*
 # Tooling caches
 .vite/
 .turbo/
+.wrangler/
+.cache/
 *.tsbuildinfo
 
 # Operating system and editor files

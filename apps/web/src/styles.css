@@ -1,1 +1,143 @@
 @import "tailwindcss";
+
+:root {
+  --icorretor-primary: #10243b;
+  --icorretor-primary-strong: #0c1b2e;
+  --icorretor-primary-hover: #183653;
+  --icorretor-primary-soft: #edf3f8;
+  --icorretor-on-primary: #ffffff;
+  --icorretor-on-primary-muted: #cbd5e1;
+  --icorretor-secondary: #ffffff;
+  --icorretor-secondary-hover: #f8fafc;
+  --icorretor-secondary-soft: #f8fafc;
+  --icorretor-secondary-strong: #10243b;
+  --icorretor-secondary-border: #cbd5e1;
+  --icorretor-on-secondary: #10243b;
+  --icorretor-highlight: #c69a45;
+  --icorretor-highlight-soft: #fbf6eb;
+  --icorretor-highlight-strong: #70521c;
+  --icorretor-highlight-border: #ead8b2;
+  --icorretor-background: #f5f7fa;
+  --icorretor-surface: #ffffff;
+  --icorretor-surface-muted: #f8fafc;
+  --icorretor-foreground: #172338;
+  --icorretor-muted-foreground: #64748b;
+  --icorretor-subtle-foreground: #94a3b8;
+  --icorretor-border: #e2e8f0;
+  --icorretor-border-subtle: #f1f5f9;
+  --icorretor-success: #059669;
+  --icorretor-success-strong: #047857;
+  --icorretor-success-soft: #ecfdf5;
+  --icorretor-success-border: #a7f3d0;
+  --icorretor-warning: #d97706;
+  --icorretor-warning-strong: #92400e;
+  --icorretor-warning-soft: #fffbeb;
+  --icorretor-warning-border: #fde68a;
+  --icorretor-error: #dc2626;
+  --icorretor-error-strong: #b91c1c;
+  --icorretor-error-soft: #fef2f2;
+  --icorretor-error-border: #fecaca;
+  --icorretor-info: #0369a1;
+  --icorretor-info-soft: #e0f2fe;
+
+  color: var(--icorretor-foreground);
+  background: var(--icorretor-background);
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@theme inline {
+  --font-sans: "Inter", "Aptos", "Segoe UI", sans-serif;
+  --color-primary: var(--icorretor-primary);
+  --color-primary-strong: var(--icorretor-primary-strong);
+  --color-primary-hover: var(--icorretor-primary-hover);
+  --color-primary-soft: var(--icorretor-primary-soft);
+  --color-on-primary: var(--icorretor-on-primary);
+  --color-on-primary-muted: var(--icorretor-on-primary-muted);
+  --color-secondary: var(--icorretor-secondary);
+  --color-secondary-hover: var(--icorretor-secondary-hover);
+  --color-secondary-soft: var(--icorretor-secondary-soft);
+  --color-secondary-strong: var(--icorretor-secondary-strong);
+  --color-secondary-border: var(--icorretor-secondary-border);
+  --color-on-secondary: var(--icorretor-on-secondary);
+  --color-highlight: var(--icorretor-highlight);
+  --color-highlight-soft: var(--icorretor-highlight-soft);
+  --color-highlight-strong: var(--icorretor-highlight-strong);
+  --color-highlight-border: var(--icorretor-highlight-border);
+  --color-background: var(--icorretor-background);
+  --color-surface: var(--icorretor-surface);
+  --color-surface-muted: var(--icorretor-surface-muted);
+  --color-foreground: var(--icorretor-foreground);
+  --color-muted-foreground: var(--icorretor-muted-foreground);
+  --color-subtle-foreground: var(--icorretor-subtle-foreground);
+  --color-border: var(--icorretor-border);
+  --color-border-subtle: var(--icorretor-border-subtle);
+  --color-success: var(--icorretor-success);
+  --color-success-strong: var(--icorretor-success-strong);
+  --color-success-soft: var(--icorretor-success-soft);
+  --color-success-border: var(--icorretor-success-border);
+  --color-warning: var(--icorretor-warning);
+  --color-warning-strong: var(--icorretor-warning-strong);
+  --color-warning-soft: var(--icorretor-warning-soft);
+  --color-warning-border: var(--icorretor-warning-border);
+  --color-error: var(--icorretor-error);
+  --color-error-strong: var(--icorretor-error-strong);
+  --color-error-soft: var(--icorretor-error-soft);
+  --color-error-border: var(--icorretor-error-border);
+  --color-info: var(--icorretor-info);
+  --color-info-soft: var(--icorretor-info-soft);
+
+  --color-navy-950: var(--icorretor-primary-strong);
+  --color-navy-900: var(--icorretor-primary);
+  --color-navy-800: var(--icorretor-primary-hover);
+  --color-gold-500: var(--icorretor-highlight);
+  --color-gold-400: var(--icorretor-highlight);
+  --color-amber-50: var(--icorretor-highlight-soft);
+  --color-amber-100: var(--icorretor-highlight-soft);
+  --color-amber-200: var(--icorretor-highlight-border);
+  --color-amber-500: var(--icorretor-highlight);
+  --color-amber-800: var(--icorretor-highlight-strong);
+  --color-amber-900: var(--icorretor-highlight-strong);
+  --color-sky-50: var(--icorretor-info-soft);
+  --color-sky-800: var(--icorretor-info);
+  --color-emerald-50: var(--icorretor-success-soft);
+  --color-emerald-400: var(--icorretor-success);
+  --color-emerald-500: var(--icorretor-success);
+  --color-emerald-700: var(--icorretor-success-strong);
+  --color-emerald-800: var(--icorretor-success-strong);
+  --color-slate-50: var(--icorretor-background);
+  --color-slate-100: var(--icorretor-surface-muted);
+  --color-slate-200: var(--icorretor-border);
+  --color-slate-300: var(--icorretor-border);
+  --color-slate-400: var(--icorretor-subtle-foreground);
+  --color-slate-500: var(--icorretor-muted-foreground);
+  --color-slate-600: var(--icorretor-muted-foreground);
+  --color-slate-700: var(--icorretor-foreground);
+  --color-slate-800: var(--icorretor-foreground);
+  --color-slate-900: var(--icorretor-foreground);
+  --color-slate-950: var(--icorretor-primary-strong);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+::selection {
+  color: #FFFFFF;
+  background-color: var(--icorretor-primary);
+  text-decoration-color: var(--icorretor-highlight);
+}
