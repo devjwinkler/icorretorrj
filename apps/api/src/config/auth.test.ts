@@ -7,7 +7,7 @@ describe("cookie de sessão", () => {
   });
 
   it.each([
-    ["production", "none", true],
+    ["production", "lax", true],
     ["development", "lax", false],
     ["test", "lax", false],
   ] as const)("usa as opções esperadas em %s", async (ambiente, sameSite, secure) => {
