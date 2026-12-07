@@ -1,4 +1,4 @@
-import { FinalidadeImovel, Prisma } from "@prisma/client";
+import { FinalidadeImovel, Prisma, PrismaClient } from "@prisma/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -6,6 +6,7 @@ import {
   type ValidatedImovelImage,
   type ValidatedImovelImageFile,
 } from "../lib/imovel-image.validation.js";
+import { validarUrlDoBancoDeTeste } from "../test/helpers/database.js";
 import type { CriarImovelInput } from "../schemas/imovel.schema.js";
 import type {
   StorageUploadOptions,
@@ -685,6 +686,67 @@ afterEach(() => {
 });
 
 describe("criarImovel", () => {
+  it.runIf(process.env.RUN_POSTGRES_INTEGRATION_TESTS === "1")(
+    "preserva o prazo de 25 minutos e rejeita reservas vencidas em America/Sao_Paulo",
+    async () => {
+      await criarImovel();
+      const consultas = prismaMocks.transactionLock.mock.calls.map(([sql]) => sql as Prisma.Sql);
+      const inserir = consultas.find(({ sql }) => sql.includes("INSERT INTO imovel_foto_upload_reservations"));
+      const finalizar = consultas.find(({ sql }) => sql.includes("status = 'FINALIZING'") && sql.includes("UPDATE"));
+      if (!inserir || !finalizar) throw new Error("SQL de cadastro ausente");
+
+      validarUrlDoBancoDeTeste(process.env.DATABASE_URL);
+      const banco = new PrismaClient();
+      try {
+        await banco.$transaction(async (tx) => {
+          await tx.$executeRaw`SET LOCAL TIME ZONE 'America/Sao_Paulo'`;
+          await tx.$executeRaw`
+            CREATE TEMP TABLE imovel_foto_upload_reservations (
+              id uuid, operation_id uuid, imovel_id uuid, storage_key text,
+              reservation_token uuid, status text, lease_expires_at timestamp(3),
+              upload_deadline_at timestamp(3), cancel_requested_at timestamp(3),
+              upload_stopped_at timestamp(3), created_at timestamp(3), updated_at timestamp(3)
+            ) ON COMMIT DROP
+          `;
+          const [inicio] = await tx.$queryRaw<Array<{ agora: Date }>>`SELECT clock_timestamp() AS agora`;
+          const reservas = await tx.$queryRaw<Array<{ id: string; uploadDeadlineEm: Date }>>(inserir);
+          const [fim] = await tx.$queryRaw<Array<{ agora: Date }>>`SELECT clock_timestamp() AS agora`;
+          expect(reservas).toHaveLength(2);
+          for (const { uploadDeadlineEm } of reservas) {
+            const criacao = uploadDeadlineEm.getTime() - 25 * 60_000;
+            expect(criacao).toBeGreaterThanOrEqual(inicio!.agora.getTime());
+            expect(criacao).toBeLessThanOrEqual(fim!.agora.getTime() + 1);
+          }
+          const inconsistentes = await tx.$queryRaw`
+            SELECT id FROM pg_temp.imovel_foto_upload_reservations
+            WHERE lease_expires_at <> upload_deadline_at
+               OR created_at <> upload_deadline_at - INTERVAL '25 minutes'
+               OR updated_at <> created_at
+          `;
+          expect(inconsistentes).toEqual([]);
+          expect(await tx.$queryRaw(finalizar)).toHaveLength(2);
+          expect(await tx.$queryRaw`
+            SELECT id FROM pg_temp.imovel_foto_upload_reservations
+            WHERE updated_at < created_at OR updated_at > upload_deadline_at
+          `).toEqual([]);
+
+          // Expira cada limite isoladamente para exercitar os dois predicados do UPDATE.
+          await tx.$executeRaw`
+            UPDATE pg_temp.imovel_foto_upload_reservations
+            SET status = 'UPLOADING',
+                lease_expires_at = CASE WHEN id = ${reservas[0]!.id}::uuid
+                  THEN created_at ELSE lease_expires_at END,
+                upload_deadline_at = CASE WHEN id = ${reservas[1]!.id}::uuid
+                  THEN created_at ELSE upload_deadline_at END
+          `;
+          expect(await tx.$queryRaw(finalizar)).toHaveLength(0);
+        });
+      } finally {
+        await banco.$disconnect();
+      }
+    },
+  );
+
   it("persists every reservation before uploading and finalizes ordered photos atomically", async () => {
     const imovel = await criarImovel();
     const uploadCalls = storageMocks.uploadImage.mock.calls;

@@ -976,14 +976,14 @@ async function criarReservasUploadFotosCadastro(
               ${storageKey},
               ${reservationToken}::uuid,
               'UPLOADING',
-              statement_timestamp()
+              (statement_timestamp() AT TIME ZONE 'UTC')
                 + (${IMOVEL_FOTO_UPLOAD_ABSOLUTE_DEADLINE_MS} * INTERVAL '1 millisecond'),
-              statement_timestamp()
+              (statement_timestamp() AT TIME ZONE 'UTC')
                 + (${IMOVEL_FOTO_UPLOAD_ABSOLUTE_DEADLINE_MS} * INTERVAL '1 millisecond'),
               NULL,
               NULL,
-              statement_timestamp(),
-              statement_timestamp()
+              (statement_timestamp() AT TIME ZONE 'UTC'),
+              (statement_timestamp() AT TIME ZONE 'UTC')
             )
           `);
           const reservasInseridas = await transaction.$queryRaw<
@@ -1272,12 +1272,12 @@ export async function criarImovel(
             UPDATE imovel_foto_upload_reservations
             SET
               status = 'FINALIZING',
-              updated_at = statement_timestamp()
+              updated_at = (statement_timestamp() AT TIME ZONE 'UTC')
             WHERE operation_id = ${operacao.operationId}::uuid
               AND reservation_token = ${operacao.reservationToken}::uuid
               AND status = 'UPLOADING'
-              AND lease_expires_at > statement_timestamp()
-              AND upload_deadline_at > statement_timestamp()
+              AND lease_expires_at > (statement_timestamp() AT TIME ZONE 'UTC')
+              AND upload_deadline_at > (statement_timestamp() AT TIME ZONE 'UTC')
             RETURNING id::text AS id
           `);
           if (reservasFinalizadas.length !== operacao.reservas.length) {
