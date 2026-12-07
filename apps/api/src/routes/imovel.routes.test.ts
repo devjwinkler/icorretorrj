@@ -1,7 +1,7 @@
 import { request as httpRequest } from "node:http";
 import { FinalidadeImovel } from "@prisma/client";
 import sharp from "sharp";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 
 import { SESSION_COOKIE_NAME } from "../config/auth.js";
@@ -359,6 +359,10 @@ beforeEach(() => {
     configured: true,
     workerStarted: true,
   });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("GET /imoveis", () => {
@@ -1122,15 +1126,25 @@ describe("POST /admin/imoveis", () => {
   it("does not expose unexpected Prisma errors", async () => {
     mockAuthenticatedSession();
     mockValidCsrfSession();
-    imovelServiceMocks.criarImovel.mockRejectedValue(
-      new Error("sensitive database detail"),
-    );
+    const error = new Error("sensitive database detail");
+    error.name = "PrismaClientKnownRequestError";
+    error.stack = "Error: sensitive stack detail";
+    imovelServiceMocks.criarImovel.mockRejectedValue(error);
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const response = await postMultipartProperty();
 
     expect(response.status).toBe(500);
     expect(response.body).toEqual({ message: INTERNAL_ERROR_MESSAGE });
     expect(JSON.stringify(response.body)).not.toContain("sensitive database detail");
+    expect(JSON.stringify(response.body)).not.toContain("sensitive stack detail");
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      "Erro inesperado ao cadastrar imóvel.",
+      { method: "POST", errorName: "PrismaClientKnownRequestError" },
+    );
+    const loggedContent = JSON.stringify(consoleErrorSpy.mock.calls);
+    expect(loggedContent).not.toContain("sensitive database detail");
+    expect(loggedContent).not.toContain("sensitive stack detail");
   });
 
   it("returns 403 when a mutation has no CSRF token", async () => {

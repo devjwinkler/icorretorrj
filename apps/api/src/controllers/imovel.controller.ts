@@ -73,6 +73,7 @@ const ADD_PHOTOS_INTERNAL_ERROR_MESSAGE =
 function responderErroDoCadastro(
   error: unknown,
   response: Parameters<RequestHandler>[1],
+  method: string,
 ): void {
   if (error instanceof ImovelImageValidationError) {
     response
@@ -106,6 +107,10 @@ function responderErroDoCadastro(
     return;
   }
 
+  console.error("Erro inesperado ao cadastrar imóvel.", {
+    method,
+    errorName: error instanceof Error ? error.name : "UnknownError",
+  });
   response.status(500).json({ message: INTERNAL_ERROR_MESSAGE });
 }
 
@@ -136,7 +141,7 @@ export const criarImovelController: RequestHandler = async (request, response) =
 
     response.status(201).json({ imovel });
   } catch (error) {
-    responderErroDoCadastro(error, response);
+    responderErroDoCadastro(error, response, request.method);
   }
 };
 
