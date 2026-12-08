@@ -9,6 +9,8 @@ import {
   excluirImovelController,
   listarImoveisController,
   listarImoveisPublicosController,
+  listarOpcoesFiltrosImoveisController,
+  listarOpcoesFiltrosImoveisPublicosController,
 } from "../controllers/imovel.controller.js";
 import { requireAuthenticatedAdmin } from "../middlewares/auth.middleware.js";
 import { requireCsrfToken } from "../middlewares/csrf.middleware.js";
@@ -16,20 +18,32 @@ import {
   receberFotosParaAdicionar,
   receberImagensDoImovel,
 } from "../middlewares/imovel-upload.middleware.js";
-import { registrarContatoPublicoController } from "../controllers/lead-publico.controller.js";
+import {
+  registrarContatoGeralPublicoController,
+  registrarContatoPublicoController,
+} from "../controllers/lead-publico.controller.js";
 
 export const imovelRoutes = Router();
 
 imovelRoutes.get("/imoveis", listarImoveisPublicosController);
+imovelRoutes.get(
+  "/imoveis/opcoes-filtro",
+  listarOpcoesFiltrosImoveisPublicosController,
+);
 imovelRoutes.get("/imoveis/:slug", buscarImovelPublicoPorSlugController);
 imovelRoutes.post(
   "/imoveis/:slug/contato",
   registrarContatoPublicoController,
 );
+imovelRoutes.post("/contato", registrarContatoGeralPublicoController);
 
 imovelRoutes.use("/admin/imoveis", requireAuthenticatedAdmin);
 
 imovelRoutes.get("/admin/imoveis", listarImoveisController);
+imovelRoutes.get(
+  "/admin/imoveis/opcoes-filtro",
+  listarOpcoesFiltrosImoveisController,
+);
 imovelRoutes.get("/admin/imoveis/:id", buscarImovelPorIdController);
 imovelRoutes.post(
   "/admin/imoveis",

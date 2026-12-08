@@ -101,6 +101,16 @@ export interface ListarImoveisApiParams {
   publicado?: boolean;
   cidade?: string;
   estado?: string;
+  bairro?: string;
+  quartos?: number;
+}
+
+export interface OpcoesFiltrosImoveisApi {
+  bairros: string[];
+  cidades: string[];
+  estados: string[];
+  quartos: number[];
+  categorias: Array<{ id: string; nome: string }>;
 }
 
 export interface CriarImovelApiInput {
@@ -396,6 +406,8 @@ export async function listarImoveisApi(
   if (filters.publicado !== undefined) query.set("publicado", String(filters.publicado));
   if (filters.cidade) query.set("cidade", filters.cidade);
   if (filters.estado) query.set("estado", filters.estado);
+  if (filters.bairro) query.set("bairro", filters.bairro);
+  if (filters.quartos !== undefined) query.set("quartos", String(filters.quartos));
 
   const apiBaseUrl = getApiBaseUrl();
   let response: Response;
@@ -423,6 +435,42 @@ export async function listarImoveisApi(
     throw new Error("O servidor retornou uma resposta inválida.");
   }
 
+  return body;
+}
+
+function isOpcoesFiltrosImoveisApi(value: unknown): value is OpcoesFiltrosImoveisApi {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.bairros) && value.bairros.every((item) => typeof item === "string") &&
+    Array.isArray(value.cidades) && value.cidades.every((item) => typeof item === "string") &&
+    Array.isArray(value.estados) && value.estados.every((item) => typeof item === "string") &&
+    Array.isArray(value.quartos) && value.quartos.every((item) => typeof item === "number") &&
+    Array.isArray(value.categorias) && value.categorias.every((item) =>
+      isRecord(item) && typeof item.id === "string" && typeof item.nome === "string"
+    )
+  );
+}
+
+export async function listarOpcoesFiltrosImoveisApi(): Promise<OpcoesFiltrosImoveisApi> {
+  const csrfToken = getCsrfToken();
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}/admin/imoveis/opcoes-filtro`, {
+      credentials: "include",
+    });
+  } catch {
+    throw new Error("Não foi possível conectar ao servidor. Tente novamente.");
+  }
+
+  if (!response.ok) {
+    handleUnauthorizedResponse(response, csrfToken);
+    throw new Error(await obterErro(response, "Não foi possível carregar as opções de filtro."));
+  }
+
+  const body: unknown = await response.json();
+  if (!isOpcoesFiltrosImoveisApi(body)) {
+    throw new Error("O servidor retornou opções de filtro inválidas.");
+  }
   return body;
 }
 

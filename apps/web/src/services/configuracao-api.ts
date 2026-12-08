@@ -21,6 +21,11 @@ export interface DadosImobiliariaApi {
   estado: string;
 }
 
+export type EnderecoImobiliariaPublicoApi = Pick<
+  DadosImobiliariaApi,
+  "cep" | "rua" | "numero" | "complemento" | "bairro" | "cidade" | "estado"
+>;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -32,6 +37,21 @@ function isDadosImobiliariaApi(value: unknown): value is DadosImobiliariaApi {
     typeof value.telefone === "string" &&
     typeof value.whatsapp === "string" &&
     typeof value.email === "string" &&
+    typeof value.cep === "string" &&
+    typeof value.rua === "string" &&
+    typeof value.numero === "string" &&
+    typeof value.complemento === "string" &&
+    typeof value.bairro === "string" &&
+    typeof value.cidade === "string" &&
+    typeof value.estado === "string"
+  );
+}
+
+function isEnderecoImobiliariaPublico(
+  value: unknown,
+): value is EnderecoImobiliariaPublicoApi {
+  return (
+    isRecord(value) &&
     typeof value.cep === "string" &&
     typeof value.rua === "string" &&
     typeof value.numero === "string" &&
@@ -135,4 +155,23 @@ export function salvarDadosImobiliariaApi(
   dados: DadosImobiliariaApi,
 ): Promise<DadosImobiliariaApi> {
   return solicitarDadosImobiliaria("PUT", dados);
+}
+
+export async function buscarEnderecoImobiliariaPublicoApi(): Promise<EnderecoImobiliariaPublicoApi> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}/configuracoes/dados-imobiliaria/publico`,
+      { credentials: "omit" },
+    );
+  } catch {
+    throw new Error("Não foi possível carregar o endereço da imobiliária.");
+  }
+
+  if (!response.ok) throw new Error("Não foi possível carregar o endereço da imobiliária.");
+  const body: unknown = await response.json();
+  if (!isRecord(body) || !isEnderecoImobiliariaPublico(body.endereco)) {
+    throw new Error("O servidor retornou o endereço em formato inválido.");
+  }
+  return body.endereco;
 }

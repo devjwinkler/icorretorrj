@@ -12,19 +12,27 @@ import {
   excluirImovelApi,
   enviarNovoImovel,
   listarCategoriasApi,
+  listarOpcoesFiltrosImoveisApi,
   listarImoveisApi,
   type CategoriaApi,
   type ImoveisPaginacaoApi,
   type ImovelCriadoApi,
   type ImovelListagemApi,
+  type OpcoesFiltrosImoveisApi,
 } from "../services/imovel-api";
 import Icon from "./Icon";
 import PropertyPhotoView from "./PropertyPhoto";
 import PropertyDialog, { type PropertyDialogState } from "./PropertyDialog";
 
 type PurposeFilter = "all" | PropertyPurpose;
-type PublishedFilter = "all" | "true" | "false";
 const PAGE_SIZE = 20;
+const EMPTY_FILTER_OPTIONS: OpcoesFiltrosImoveisApi = {
+  bairros: [],
+  cidades: [],
+  estados: [],
+  quartos: [],
+  categorias: [],
+};
 
 interface PropertiesPageProps {
   onReauthenticate: () => void;
@@ -274,18 +282,21 @@ export default function PropertiesPage({
   const [isLoading, setIsLoading] = useState(true);
   const [listError, setListError] = useState("");
   const [reloadList, setReloadList] = useState(0);
-  const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("all");
   const [purpose, setPurpose] = useState<PurposeFilter>("all");
-  const [published, setPublished] = useState<PublishedFilter>("all");
-  const [city, setCity] = useState("");
-  const [stateFilter, setStateFilter] = useState("");
+  const [city, setCity] = useState("all");
+  const [stateFilter, setStateFilter] = useState("all");
+  const [neighborhood, setNeighborhood] = useState("all");
+  const [bedrooms, setBedrooms] = useState("all");
   const [dialog, setDialog] = useState<PropertyDialogState>(null);
   const [feedback, setFeedback] = useState("");
   const [categories, setCategories] = useState<CategoriaApi[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState("");
   const [reloadCategories, setReloadCategories] = useState(0);
+  const [filterOptions, setFilterOptions] = useState(EMPTY_FILTER_OPTIONS);
+  const [filterOptionsError, setFilterOptionsError] = useState("");
+  const [reloadFilterOptions, setReloadFilterOptions] = useState(0);
   const [isOpeningEdit, setIsOpeningEdit] = useState(false);
 
   useEffect(() => {
@@ -319,10 +330,31 @@ export default function PropertiesPage({
 
   useEffect(() => {
     let active = true;
+    setFilterOptionsError("");
+    void listarOpcoesFiltrosImoveisApi()
+      .then((options) => {
+        if (active) setFilterOptions(options);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setFilterOptionsError(
+            error instanceof Error
+              ? error.message
+              : "Não foi possível carregar as opções de filtro.",
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [reloadFilterOptions]);
+
+  useEffect(() => {
+    let active = true;
     setIsLoading(true);
     setListError("");
     setProperties([]);
-    const normalizedState = stateFilter.trim();
     setPagination({
       pagina: page,
       limite: PAGE_SIZE,
@@ -333,14 +365,12 @@ export default function PropertiesPage({
     void listarImoveisApi({
       pagina: page,
       limite: PAGE_SIZE,
-      ...(search.trim() ? { titulo: search.trim() } : {}),
       ...(categoryId === "all" ? {} : { categoriaId: categoryId }),
       ...(purpose === "all" ? {} : { finalidade: purpose }),
-      ...(published === "all" ? {} : { publicado: published === "true" }),
-      ...(city.trim() ? { cidade: city.trim() } : {}),
-      ...(normalizedState.length >= 2
-        ? { estado: normalizedState.toUpperCase() }
-        : {}),
+      ...(city === "all" ? {} : { cidade: city }),
+      ...(stateFilter === "all" ? {} : { estado: stateFilter }),
+      ...(neighborhood === "all" ? {} : { bairro: neighborhood }),
+      ...(bedrooms === "all" ? {} : { quartos: Number(bedrooms) }),
     })
       .then((result) => {
         if (active) {
@@ -373,31 +403,31 @@ export default function PropertiesPage({
   }, [
     categoryId,
     city,
+    neighborhood,
     page,
     purpose,
-    published,
+    bedrooms,
     reloadList,
-    search,
     stateFilter,
   ]);
 
   function clearFilters() {
-    setSearch("");
     setCategoryId("all");
     setPurpose("all");
-    setPublished("all");
-    setCity("");
-    setStateFilter("");
+    setCity("all");
+    setStateFilter("all");
+    setNeighborhood("all");
+    setBedrooms("all");
     setPage(1);
   }
 
   const hasActiveFilters =
-    search !== "" ||
     categoryId !== "all" ||
     purpose !== "all" ||
-    published !== "all" ||
-    city !== "" ||
-    stateFilter !== "";
+    city !== "all" ||
+    stateFilter !== "all" ||
+    neighborhood !== "all" ||
+    bedrooms !== "all";
 
   async function createProperty(
     values: PropertyFormValues,
@@ -547,51 +577,69 @@ export default function PropertiesPage({
         )}
 
         <div className="mb-5 rounded-2xl border border-border/80 bg-surface p-4 shadow-sm shadow-border/30 sm:p-5">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-12">
-            <label className="flex h-11 min-w-0 items-center gap-2.5 rounded-xl border border-border bg-surface-muted px-3 transition focus-within:border-primary focus-within:bg-surface focus-within:ring-4 focus-within:ring-primary/15 xl:col-span-4">
-              <Icon name="search" className="size-[17px] shrink-0 text-subtle-foreground" />
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setPage(1);
-                }}
-                placeholder="Buscar por título"
-                aria-label="Buscar imóveis por título"
-                className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-              />
-            </label>
-            <label className="xl:col-span-3">
-              <span className="sr-only">Filtrar por cidade</span>
-              <input
-                value={city}
-                onChange={(event) => {
-                  setCity(event.target.value);
-                  setPage(1);
-                }}
-                placeholder="Cidade"
-                aria-label="Filtrar por cidade"
-                className={fieldClassName}
-              />
-            </label>
-            <label className="xl:col-span-1">
-              <span className="sr-only">Filtrar por estado</span>
-              <input
-                value={stateFilter}
-                onChange={(event) => {
-                  setStateFilter(event.target.value);
-                  setPage(1);
-                }}
-                placeholder="UF"
-                maxLength={2}
-                aria-label="Filtrar por estado"
-                className={fieldClassName}
-              />
-            </label>
-            <div className="xl:col-span-2">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+            <FilterSelect
+              label="Filtrar por cidade"
+              value={city}
+              disabled={filterOptions.cidades.length === 0}
+              onChange={(value) => {
+                setCity(value);
+                setPage(1);
+              }}
+              icon="map-pin"
+              options={[
+                { value: "all", label: "Todas as cidades" },
+                ...filterOptions.cidades.map((value) => ({ value, label: value })),
+              ]}
+            />
+            <FilterSelect
+              label="Filtrar por estado"
+              value={stateFilter}
+              disabled={filterOptions.estados.length === 0}
+              onChange={(value) => {
+                setStateFilter(value);
+                setPage(1);
+              }}
+              icon="map-pin"
+              options={[
+                { value: "all", label: "Todos os estados" },
+                ...filterOptions.estados.map((value) => ({ value, label: value })),
+              ]}
+            />
+            <FilterSelect
+              label="Filtrar por bairro"
+              value={neighborhood}
+              disabled={filterOptions.bairros.length === 0}
+              onChange={(value) => {
+                setNeighborhood(value);
+                setPage(1);
+              }}
+              icon="map-pin"
+              options={[
+                { value: "all", label: "Todos os bairros" },
+                ...filterOptions.bairros.map((value) => ({ value, label: value })),
+              ]}
+            />
+            <FilterSelect
+              label="Filtrar por quartos"
+              value={bedrooms}
+              disabled={filterOptions.quartos.length === 0}
+              onChange={(value) => {
+                setBedrooms(value);
+                setPage(1);
+              }}
+              icon="building"
+              options={[
+                { value: "all", label: "Qualquer quantidade" },
+                ...filterOptions.quartos.map((value) => ({
+                  value: String(value),
+                  label: value === 0 ? "Sem quartos" : `${value} ${value === 1 ? "quarto" : "quartos"}`,
+                })),
+              ]}
+            />
+            <div>
               <FilterSelect
-                label="Filtrar por categoria"
+                label="Filtrar por tipo de imóvel"
                 value={categoryId}
                 disabled={categoriesLoading}
                 onChange={(value) => {
@@ -600,7 +648,7 @@ export default function PropertiesPage({
                 }}
                 icon="filter"
                 options={[
-                  { value: "all", label: "Todas as categorias" },
+                  { value: "all", label: "Todos os tipos" },
                   ...categories.map(({ id, nome, ativa }) => ({
                     value: id,
                     label: ativa ? nome : `${nome} (inativa)`,
@@ -608,7 +656,7 @@ export default function PropertiesPage({
                 ]}
               />
             </div>
-            <div className="xl:col-span-1">
+            <div>
               <FilterSelect
                 label="Filtrar por finalidade"
                 value={purpose}
@@ -624,32 +672,18 @@ export default function PropertiesPage({
                 ]}
               />
             </div>
-            <div className="xl:col-span-1">
-              <FilterSelect
-                label="Filtrar por publicação"
-                value={published}
-                onChange={(value) => {
-                  setPublished(value as PublishedFilter);
-                  setPage(1);
-                }}
-                icon="building"
-                options={[
-                  { value: "all", label: "Todas" },
-                  { value: "true", label: "Publicados" },
-                  { value: "false", label: "Não publicados" },
-                ]}
-              />
-            </div>
-            {hasActiveFilters ? (
+          </div>
+          {hasActiveFilters ? (
+            <div className="mt-3 flex justify-end">
               <button
                 type="button"
                 onClick={clearFilters}
-                className="h-11 rounded-xl px-3 text-sm font-medium text-muted-foreground transition hover:bg-surface-muted hover:text-foreground xl:col-span-2"
+                className="h-10 rounded-xl px-3 text-sm font-medium text-muted-foreground transition hover:bg-surface-muted hover:text-foreground"
               >
                 Limpar filtros
               </button>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
           {categoriesError && (
             <div
               role="alert"
@@ -659,6 +693,21 @@ export default function PropertiesPage({
               <button
                 type="button"
                 onClick={() => setReloadCategories((current) => current + 1)}
+                className="font-semibold underline"
+              >
+                Tentar novamente
+              </button>
+            </div>
+          )}
+          {filterOptionsError && (
+            <div
+              role="alert"
+              className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-xs text-warning-strong"
+            >
+              <span>{filterOptionsError}</span>
+              <button
+                type="button"
+                onClick={() => setReloadFilterOptions((current) => current + 1)}
                 className="font-semibold underline"
               >
                 Tentar novamente

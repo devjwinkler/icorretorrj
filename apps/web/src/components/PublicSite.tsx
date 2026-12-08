@@ -12,18 +12,28 @@ import type { BrowserLocation, Navigate } from "../services/browser-router";
 import {
   buscarImovelPublico,
   listarImoveisPublicos,
+  listarOpcoesFiltrosImoveisPublicos,
   type PublicImovelDetalhe,
   type PublicImovelFinalidade,
   type PublicImovelListagem,
+  type OpcoesFiltrosImoveisPublicos,
 } from "../services/public-imovel-api";
 import {
   buscarLogotipoApi,
   type LogotipoMetadadosApi,
 } from "../services/logotipo-api";
 import { ApiConfigurationError } from "../services/api-url";
+import { buscarEnderecoImobiliariaPublicoApi, type EnderecoImobiliariaPublicoApi } from "../services/configuracao-api";
 import ContactBrokerButton from "./ContactBrokerButton";
 
 const CATALOG_PAGE_SIZE = 12;
+const EMPTY_PUBLIC_FILTER_OPTIONS: OpcoesFiltrosImoveisPublicos = {
+  bairros: [],
+  cidades: [],
+  estados: [],
+  quartos: [],
+  categorias: [],
+};
 
 type PublicRoute =
   | { page: "home" }
@@ -317,11 +327,11 @@ function PublicHome({
 }: {
   navigate: Navigate;
 }) {
-  const [searchText, setSearchText] = useState("");
   const [featured, setFeatured] = useState<PublicImovelListagem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const [endereco, setEndereco] = useState<EnderecoImobiliariaPublicoApi | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -350,13 +360,39 @@ function PublicHome({
     };
   }, [reload]);
 
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const query = new URLSearchParams();
-    const title = searchText.trim();
-    if (title) query.set("titulo", title);
-    navigate(`/imoveis${query.size ? `?${query}` : ""}`);
-  }
+  useEffect(() => {
+    let active = true;
+    void buscarEnderecoImobiliariaPublicoApi()
+      .then((result) => {
+        if (active) setEndereco(result);
+      })
+      .catch(() => {
+        if (active) setEndereco(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const consultaMapa = endereco
+    ? [
+        endereco.cep,
+        [endereco.rua, endereco.numero, endereco.complemento].filter(Boolean).join(", "),
+        endereco.bairro,
+        endereco.cidade,
+        endereco.estado,
+        "Brasil",
+      ].filter(Boolean).join(", ")
+    : "";
+  const enderecoFormatado = endereco
+    ? [
+        [endereco.rua, endereco.numero].filter(Boolean).join(", "),
+        endereco.complemento,
+        endereco.bairro,
+        [endereco.cidade, endereco.estado].filter(Boolean).join(" - "),
+        endereco.cep,
+      ].filter(Boolean).join(" · ")
+    : "";
 
   return (
     <>
@@ -379,28 +415,14 @@ function PublicHome({
               opção que combine com o que você procura.
             </p>
 
-            <form
-              onSubmit={search}
-              className="mt-9 flex max-w-xl flex-col gap-2 rounded-2xl bg-white p-2 shadow-2xl shadow-black/20 sm:flex-row"
+            <InternalLink
+              to="/imoveis"
+              navigate={navigate}
+              className="mt-9 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#c69a45] px-6 text-sm font-bold text-[#10243b] shadow-lg transition hover:bg-[#d8b66f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
-              <label className="flex min-h-12 flex-1 items-center gap-3 px-3">
-                <Icon name="search" className="size-5 shrink-0 text-[#c69a45]" />
-                <span className="sr-only">Busque pelo título do imóvel</span>
-                <input
-                  type="search"
-                  value={searchText}
-                  onChange={(event) => setSearchText(event.target.value)}
-                  placeholder="Busque pelo título do imóvel"
-                  className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[#10243b] outline-none placeholder:text-slate-400"
-                />
-              </label>
-              <button
-                type="submit"
-                className="h-12 rounded-xl bg-[#c69a45] px-6 text-sm font-bold text-[#10243b] transition hover:bg-[#d8b66f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10243b]"
-              >
-                Buscar imóveis
-              </button>
-            </form>
+              Explorar imóveis
+              <Icon name="chevron-down" className="size-4 -rotate-90" />
+            </InternalLink>
 
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-medium text-slate-300">
               <span className="inline-flex items-center gap-2">
@@ -431,7 +453,7 @@ function PublicHome({
                 Começa por aqui
               </p>
               <p className="mt-2 text-sm leading-6 text-slate-300">
-                Filtre por cidade, estado, finalidade ou título.
+                Filtre por cidade, bairro, quartos, finalidade ou tipo de imóvel.
               </p>
             </div>
             <div className="absolute bottom-8 right-7 size-16 rounded-full border border-[#e2bd78]/25" />
@@ -526,7 +548,7 @@ function PublicHome({
               {
                 icon: "search" as const,
                 title: "Busca simples",
-                text: "Encontre opções por título, finalidade e localização.",
+                text: "Filtre imóveis por localização, quartos, finalidade e tipo.",
               },
               {
                 icon: "eye" as const,
@@ -560,27 +582,62 @@ function PublicHome({
         id="contato"
         className="scroll-mt-24 bg-[#f8f8f6] px-5 py-16 sm:px-8 lg:px-10 lg:py-20"
       >
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-7 rounded-3xl bg-[#10243b] p-7 sm:p-10 md:flex-row md:items-center lg:p-12">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#e2bd78]">
-              Próximo passo
-            </p>
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-              Encontre um imóvel para chamar de seu.
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-slate-300">
-              Explore o catálogo e fale com nossa equipe pelo botão de WhatsApp
-              disponível em cada imóvel.
-            </p>
+        <div className="mx-auto max-w-7xl rounded-3xl bg-[#10243b] p-7 sm:p-10 lg:p-12">
+          <div className="flex flex-col justify-between gap-7 md:flex-row md:items-center">
+            <div className="max-w-2xl">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#e2bd78]">
+                Próximo passo
+              </p>
+              <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                Encontre um imóvel para chamar de seu.
+              </h2>
+              <p className="mt-3 text-sm leading-6 text-slate-300">
+                Explore o catálogo ou fale diretamente com um corretor pelo WhatsApp.
+              </p>
+            </div>
+            <div className="flex w-full shrink-0 flex-col gap-3 md:w-72">
+              <InternalLink
+                to="/imoveis"
+                navigate={navigate}
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#c69a45] px-6 text-sm font-bold text-[#10243b] transition hover:bg-[#d8b66f]"
+              >
+                Explorar catálogo
+                <Icon name="chevron-down" className="size-4 -rotate-90" />
+              </InternalLink>
+              <ContactBrokerButton />
+            </div>
           </div>
-          <InternalLink
-            to="/imoveis"
-            navigate={navigate}
-            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#c69a45] px-6 text-sm font-bold text-[#10243b] transition hover:bg-[#d8b66f]"
-          >
-            Explorar catálogo
-            <Icon name="chevron-down" className="size-4 -rotate-90" />
-          </InternalLink>
+
+          {endereco?.cep.trim() && (
+            <div className="mt-9 grid gap-6 border-t border-white/10 pt-8 md:grid-cols-[0.7fr_1.3fr] md:items-center">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#e2bd78]">
+                  Visite a imobiliária
+                </p>
+                <h3 className="mt-2 text-lg font-semibold text-white">
+                  Estamos aqui para ajudar.
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-slate-300">
+                  {enderecoFormatado}
+                </p>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consultaMapa)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-4 inline-flex text-sm font-semibold text-[#e2bd78] underline underline-offset-4 hover:text-white"
+                >
+                  Abrir no Google Maps
+                </a>
+              </div>
+              <iframe
+                title="Mapa da imobiliária"
+                src={`https://www.google.com/maps?q=${encodeURIComponent(consultaMapa)}&output=embed`}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="h-64 w-full rounded-2xl border-0 bg-white/10 sm:h-72"
+              />
+            </div>
+          )}
         </div>
       </section>
     </>
@@ -588,10 +645,12 @@ function PublicHome({
 }
 
 interface CatalogFilters {
-  titulo: string;
   finalidade: "" | PublicImovelFinalidade;
   cidade: string;
   estado: string;
+  bairro: string;
+  quartos: string;
+  categoriaId: string;
   pagina: number;
 }
 
@@ -599,23 +658,28 @@ function parseCatalogFilters(search: string): CatalogFilters {
   const params = new URLSearchParams(search);
   const rawPage = Number(params.get("pagina") ?? "1");
   const rawPurpose = params.get("finalidade");
+  const rawBedrooms = params.get("quartos") ?? "";
 
   return {
-    titulo: params.get("titulo") ?? "",
     finalidade:
       rawPurpose === "VENDA" || rawPurpose === "ALUGUEL" ? rawPurpose : "",
     cidade: params.get("cidade") ?? "",
     estado: params.get("estado") ?? "",
+    bairro: params.get("bairro") ?? "",
+    quartos: /^\d{1,3}$/.test(rawBedrooms) ? rawBedrooms : "",
+    categoriaId: params.get("categoriaId") ?? "",
     pagina: Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1,
   };
 }
 
 function buildCatalogUrl(filters: Omit<CatalogFilters, "pagina">): string {
   const query = new URLSearchParams();
-  if (filters.titulo.trim()) query.set("titulo", filters.titulo.trim());
   if (filters.finalidade) query.set("finalidade", filters.finalidade);
-  if (filters.cidade.trim()) query.set("cidade", filters.cidade.trim());
-  if (filters.estado.trim()) query.set("estado", filters.estado.trim().toUpperCase());
+  if (filters.cidade) query.set("cidade", filters.cidade);
+  if (filters.estado) query.set("estado", filters.estado);
+  if (filters.bairro) query.set("bairro", filters.bairro);
+  if (filters.quartos) query.set("quartos", filters.quartos);
+  if (filters.categoriaId) query.set("categoriaId", filters.categoriaId);
   const queryString = query.toString();
   return `/imoveis${queryString ? `?${queryString}` : ""}`;
 }
@@ -648,10 +712,14 @@ function PublicCatalog({
   navigate: Navigate;
 }) {
   const urlFilters = useMemo(() => parseCatalogFilters(search), [search]);
-  const [titulo, setTitulo] = useState(urlFilters.titulo);
   const [finalidade, setFinalidade] = useState(urlFilters.finalidade);
   const [cidade, setCidade] = useState(urlFilters.cidade);
   const [estado, setEstado] = useState(urlFilters.estado);
+  const [bairro, setBairro] = useState(urlFilters.bairro);
+  const [quartos, setQuartos] = useState(urlFilters.quartos);
+  const [categoriaId, setCategoriaId] = useState(urlFilters.categoriaId);
+  const [filterOptions, setFilterOptions] = useState(EMPTY_PUBLIC_FILTER_OPTIONS);
+  const [filterOptionsError, setFilterOptionsError] = useState("");
   const [response, setResponse] = useState<{
     imoveis: PublicImovelListagem[];
     pagina: number;
@@ -663,11 +731,33 @@ function PublicCatalog({
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    setTitulo(urlFilters.titulo);
     setFinalidade(urlFilters.finalidade);
     setCidade(urlFilters.cidade);
     setEstado(urlFilters.estado);
+    setBairro(urlFilters.bairro);
+    setQuartos(urlFilters.quartos);
+    setCategoriaId(urlFilters.categoriaId);
   }, [urlFilters]);
+
+  useEffect(() => {
+    let active = true;
+    void listarOpcoesFiltrosImoveisPublicos()
+      .then((options) => {
+        if (active) setFilterOptions(options);
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setFilterOptionsError(
+            cause instanceof Error
+              ? cause.message
+              : "Não foi possível carregar as opções de filtro.",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -677,12 +767,12 @@ function PublicCatalog({
     void listarImoveisPublicos({
       pagina: urlFilters.pagina,
       limite: CATALOG_PAGE_SIZE,
-      ...(urlFilters.titulo.trim() ? { titulo: urlFilters.titulo.trim() } : {}),
       ...(urlFilters.finalidade ? { finalidade: urlFilters.finalidade } : {}),
-      ...(urlFilters.cidade.trim() ? { cidade: urlFilters.cidade.trim() } : {}),
-      ...(urlFilters.estado.trim()
-        ? { estado: urlFilters.estado.trim().toUpperCase() }
-        : {}),
+      ...(urlFilters.cidade ? { cidade: urlFilters.cidade } : {}),
+      ...(urlFilters.estado ? { estado: urlFilters.estado } : {}),
+      ...(urlFilters.bairro ? { bairro: urlFilters.bairro } : {}),
+      ...(urlFilters.quartos ? { quartos: Number(urlFilters.quartos) } : {}),
+      ...(urlFilters.categoriaId ? { categoriaId: urlFilters.categoriaId } : {}),
     })
       .then((result) => {
         if (active) {
@@ -715,19 +805,17 @@ function PublicCatalog({
 
   function submitFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    navigate(
-      buildCatalogUrl({ titulo, finalidade, cidade, estado }),
-    );
+    navigate(buildCatalogUrl({ finalidade, cidade, estado, bairro, quartos, categoriaId }));
   }
 
   function navigatePage(page: number) {
     const next = new URLSearchParams();
-    if (urlFilters.titulo.trim()) next.set("titulo", urlFilters.titulo.trim());
     if (urlFilters.finalidade) next.set("finalidade", urlFilters.finalidade);
-    if (urlFilters.cidade.trim()) next.set("cidade", urlFilters.cidade.trim());
-    if (urlFilters.estado.trim()) {
-      next.set("estado", urlFilters.estado.trim().toUpperCase());
-    }
+    if (urlFilters.cidade) next.set("cidade", urlFilters.cidade);
+    if (urlFilters.estado) next.set("estado", urlFilters.estado);
+    if (urlFilters.bairro) next.set("bairro", urlFilters.bairro);
+    if (urlFilters.quartos) next.set("quartos", urlFilters.quartos);
+    if (urlFilters.categoriaId) next.set("categoriaId", urlFilters.categoriaId);
     if (page > 1) next.set("pagina", String(page));
     navigate(`/imoveis${next.size ? `?${next}` : ""}`);
   }
@@ -746,7 +834,7 @@ function PublicCatalog({
               </h1>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
                 Explore as opções publicadas e refine sua busca por localização,
-                finalidade ou título.
+                finalidade, quartos ou tipo de imóvel.
               </p>
             </div>
             <p className="text-sm text-slate-300">
@@ -762,17 +850,8 @@ function PublicCatalog({
         <div className="mx-auto max-w-7xl">
           <form
             onSubmit={submitFilters}
-            className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_0.65fr_auto]"
+            className="mb-4 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6"
           >
-            <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600">
-              Título
-              <input
-                value={titulo}
-                onChange={(event) => setTitulo(event.target.value)}
-                placeholder="Ex.: apartamento com varanda"
-                className="h-11 rounded-lg border border-slate-200 px-3 text-sm font-normal text-[#10243b] outline-none transition focus:border-[#c69a45] focus:ring-2 focus:ring-[#c69a45]/15"
-              />
-            </label>
             <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600">
               Finalidade
               <select
@@ -789,24 +868,69 @@ function PublicCatalog({
             </label>
             <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600">
               Cidade
-              <input
+              <select
                 value={cidade}
                 onChange={(event) => setCidade(event.target.value)}
-                placeholder="Digite a cidade"
-                className="h-11 rounded-lg border border-slate-200 px-3 text-sm font-normal text-[#10243b] outline-none transition focus:border-[#c69a45] focus:ring-2 focus:ring-[#c69a45]/15"
-              />
+                disabled={filterOptions.cidades.length === 0}
+                className="h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-[#10243b] outline-none transition focus:border-[#c69a45] focus:ring-2 focus:ring-[#c69a45]/15 disabled:opacity-60"
+              >
+                <option value="">Todas as cidades</option>
+                {filterOptions.cidades.map((value) => <option key={value} value={value}>{value}</option>)}
+              </select>
             </label>
             <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600">
               Estado
-              <input
+              <select
                 value={estado}
-                onChange={(event) => setEstado(event.target.value.toUpperCase())}
-                placeholder="UF"
-                maxLength={2}
-                className="h-11 rounded-lg border border-slate-200 px-3 text-sm font-normal uppercase text-[#10243b] outline-none transition focus:border-[#c69a45] focus:ring-2 focus:ring-[#c69a45]/15"
-              />
+                onChange={(event) => setEstado(event.target.value)}
+                disabled={filterOptions.estados.length === 0}
+                className="h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal uppercase text-[#10243b] outline-none transition focus:border-[#c69a45] focus:ring-2 focus:ring-[#c69a45]/15 disabled:opacity-60"
+              >
+                <option value="">Todos os estados</option>
+                {filterOptions.estados.map((value) => <option key={value} value={value}>{value}</option>)}
+              </select>
             </label>
-            <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
+            <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600">
+              Bairro
+              <select
+                value={bairro}
+                onChange={(event) => setBairro(event.target.value)}
+                disabled={filterOptions.bairros.length === 0}
+                className="h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-[#10243b] outline-none transition focus:border-[#c69a45] focus:ring-2 focus:ring-[#c69a45]/15 disabled:opacity-60"
+              >
+                <option value="">Todos os bairros</option>
+                {filterOptions.bairros.map((value) => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600">
+              Quartos
+              <select
+                value={quartos}
+                onChange={(event) => setQuartos(event.target.value)}
+                disabled={filterOptions.quartos.length === 0}
+                className="h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-[#10243b] outline-none transition focus:border-[#c69a45] focus:ring-2 focus:ring-[#c69a45]/15 disabled:opacity-60"
+              >
+                <option value="">Qualquer quantidade</option>
+                {filterOptions.quartos.map((value) => (
+                  <option key={value} value={value}>
+                    {value === 0 ? "Sem quartos" : `${value} ${value === 1 ? "quarto" : "quartos"}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600">
+              Tipo de imóvel
+              <select
+                value={categoriaId}
+                onChange={(event) => setCategoriaId(event.target.value)}
+                disabled={filterOptions.categorias.length === 0}
+                className="h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-[#10243b] outline-none transition focus:border-[#c69a45] focus:ring-2 focus:ring-[#c69a45]/15 disabled:opacity-60"
+              >
+                <option value="">Todos os tipos</option>
+                {filterOptions.categorias.map(({ id, nome }) => <option key={id} value={id}>{nome}</option>)}
+              </select>
+            </label>
+            <div className="flex items-end gap-2 sm:col-span-2 xl:col-span-3 2xl:col-span-2">
               <button
                 type="submit"
                 className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-[#10243b] px-4 text-sm font-semibold text-white transition hover:bg-[#193957] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c69a45]"
@@ -823,6 +947,12 @@ function PublicCatalog({
               </button>
             </div>
           </form>
+
+          {filterOptionsError && (
+            <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-white px-4 py-3 text-sm text-red-700">
+              {filterOptionsError}
+            </p>
+          )}
 
           {loading ? (
             <CatalogLoading />

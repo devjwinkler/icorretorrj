@@ -52,3 +52,18 @@ export async function solicitarContatoImovel(slug: string, chaveIdempotencia: st
   if (!data || typeof data !== "object" || !("url" in data) || typeof data.url !== "string" || !("nomeDestino" in data) || typeof data.nomeDestino !== "string") throw new Error("Resposta inválida ao iniciar contato.");
   return { url: data.url, nomeDestino: data.nomeDestino };
 }
+
+export async function solicitarContatoGeral(): Promise<{ url: string; nomeDestino: string }> {
+  const response = await fetch(`${getApiBaseUrl()}/contato`, {
+    method: "POST",
+    credentials: "omit",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chaveIdempotencia: crypto.randomUUID() }),
+  });
+  if (!response.ok) throw new Error("Não foi possível direcionar seu contato. Tente novamente.");
+  const data: unknown = await response.json();
+  if (!data || typeof data !== "object" || !("url" in data) || typeof data.url !== "string" || !("nomeDestino" in data) || typeof data.nomeDestino !== "string") {
+    throw new Error("Resposta inválida ao iniciar contato.");
+  }
+  return { url: data.url, nomeDestino: data.nomeDestino };
+}

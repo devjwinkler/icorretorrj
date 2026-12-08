@@ -100,6 +100,19 @@ export async function buscarDadosImobiliaria(): Promise<DadosImobiliariaCompleto
   return validarDadosSalvos(configuracao.valor);
 }
 
+export async function buscarEnderecoImobiliariaPublico() {
+  const dados = await buscarDadosImobiliaria();
+  return {
+    cep: dados.cep,
+    rua: dados.rua,
+    numero: dados.numero,
+    complemento: dados.complemento,
+    bairro: dados.bairro,
+    cidade: dados.cidade,
+    estado: dados.estado,
+  };
+}
+
 export async function salvarDadosImobiliaria(
   atualizadoPorId: string,
   dados: unknown,
