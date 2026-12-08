@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 11723)
-Total output lines: 1243
-
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import type {
   ComponentProps,
@@ -546,7 +543,204 @@ function PublicHome({
                 key={item.title}
                 className="rounded-2xl border border-slate-200 bg-white p-6 transition hover:border-[#c69a45]/60 hover:shadow-lg hover:shadow-slate-900/5"
               >
-                <span className="flex size-11 it…1723 tokens truncated…ol justify-between gap-5 sm:flex-row sm:items-end">
+                <span className="flex size-11 items-center justify-center rounded-xl bg-[#f7f2e8] text-[#a47b34]">
+                  <Icon name={item.icon} className="size-5" />
+                </span>
+                <h3 className="mt-5 font-semibold text-[#10243b]">{item.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  {item.text}
+                </p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="contato"
+        className="scroll-mt-24 bg-[#f8f8f6] px-5 py-16 sm:px-8 lg:px-10 lg:py-20"
+      >
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-7 rounded-3xl bg-[#10243b] p-7 sm:p-10 md:flex-row md:items-center lg:p-12">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#e2bd78]">
+              Próximo passo
+            </p>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+              Encontre um imóvel para chamar de seu.
+            </h2>
+            <p className="mt-3 text-sm leading-6 text-slate-300">
+              Explore o catálogo e consulte as informações públicas disponíveis.
+              Os canais de contato da imobiliária ainda não estão publicados
+              neste site.
+            </p>
+          </div>
+          <InternalLink
+            to="/imoveis"
+            navigate={navigate}
+            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#c69a45] px-6 text-sm font-bold text-[#10243b] transition hover:bg-[#d8b66f]"
+          >
+            Explorar catálogo
+            <Icon name="chevron-down" className="size-4 -rotate-90" />
+          </InternalLink>
+        </div>
+      </section>
+    </>
+  );
+}
+
+interface CatalogFilters {
+  titulo: string;
+  finalidade: "" | PublicImovelFinalidade;
+  cidade: string;
+  estado: string;
+  pagina: number;
+}
+
+function parseCatalogFilters(search: string): CatalogFilters {
+  const params = new URLSearchParams(search);
+  const rawPage = Number(params.get("pagina") ?? "1");
+  const rawPurpose = params.get("finalidade");
+
+  return {
+    titulo: params.get("titulo") ?? "",
+    finalidade:
+      rawPurpose === "VENDA" || rawPurpose === "ALUGUEL" ? rawPurpose : "",
+    cidade: params.get("cidade") ?? "",
+    estado: params.get("estado") ?? "",
+    pagina: Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1,
+  };
+}
+
+function buildCatalogUrl(filters: Omit<CatalogFilters, "pagina">): string {
+  const query = new URLSearchParams();
+  if (filters.titulo.trim()) query.set("titulo", filters.titulo.trim());
+  if (filters.finalidade) query.set("finalidade", filters.finalidade);
+  if (filters.cidade.trim()) query.set("cidade", filters.cidade.trim());
+  if (filters.estado.trim()) query.set("estado", filters.estado.trim().toUpperCase());
+  const queryString = query.toString();
+  return `/imoveis${queryString ? `?${queryString}` : ""}`;
+}
+
+function CatalogLoading() {
+  return (
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: 6 }, (_, index) => (
+        <div
+          key={index}
+          className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
+        >
+          <div className="aspect-[4/3] animate-pulse bg-slate-200" />
+          <div className="space-y-3 p-5">
+            <div className="h-3 w-1/3 animate-pulse rounded bg-slate-200" />
+            <div className="h-5 w-4/5 animate-pulse rounded bg-slate-200" />
+            <div className="h-4 w-1/2 animate-pulse rounded bg-slate-200" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PublicCatalog({
+  search,
+  navigate,
+}: {
+  search: string;
+  navigate: Navigate;
+}) {
+  const urlFilters = useMemo(() => parseCatalogFilters(search), [search]);
+  const [titulo, setTitulo] = useState(urlFilters.titulo);
+  const [finalidade, setFinalidade] = useState(urlFilters.finalidade);
+  const [cidade, setCidade] = useState(urlFilters.cidade);
+  const [estado, setEstado] = useState(urlFilters.estado);
+  const [response, setResponse] = useState<{
+    imoveis: PublicImovelListagem[];
+    pagina: number;
+    total: number;
+    totalPaginas: number;
+  } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    setTitulo(urlFilters.titulo);
+    setFinalidade(urlFilters.finalidade);
+    setCidade(urlFilters.cidade);
+    setEstado(urlFilters.estado);
+  }, [urlFilters]);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+
+    void listarImoveisPublicos({
+      pagina: urlFilters.pagina,
+      limite: CATALOG_PAGE_SIZE,
+      ...(urlFilters.titulo.trim() ? { titulo: urlFilters.titulo.trim() } : {}),
+      ...(urlFilters.finalidade ? { finalidade: urlFilters.finalidade } : {}),
+      ...(urlFilters.cidade.trim() ? { cidade: urlFilters.cidade.trim() } : {}),
+      ...(urlFilters.estado.trim()
+        ? { estado: urlFilters.estado.trim().toUpperCase() }
+        : {}),
+    })
+      .then((result) => {
+        if (active) {
+          setResponse({
+            imoveis: result.imoveis,
+            pagina: result.paginacao.pagina,
+            total: result.paginacao.total,
+            totalPaginas: result.paginacao.totalPaginas,
+          });
+        }
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Não foi possível carregar o catálogo.",
+          );
+          setResponse(null);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [reload, urlFilters]);
+
+  function submitFilters(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    navigate(
+      buildCatalogUrl({ titulo, finalidade, cidade, estado }),
+    );
+  }
+
+  function navigatePage(page: number) {
+    const next = new URLSearchParams();
+    if (urlFilters.titulo.trim()) next.set("titulo", urlFilters.titulo.trim());
+    if (urlFilters.finalidade) next.set("finalidade", urlFilters.finalidade);
+    if (urlFilters.cidade.trim()) next.set("cidade", urlFilters.cidade.trim());
+    if (urlFilters.estado.trim()) {
+      next.set("estado", urlFilters.estado.trim().toUpperCase());
+    }
+    if (page > 1) next.set("pagina", String(page));
+    navigate(`/imoveis${next.size ? `?${next}` : ""}`);
+  }
+
+  return (
+    <>
+      <section className="bg-[#10243b] px-5 py-12 text-white sm:px-8 sm:py-16 lg:px-10">
+        <div className="mx-auto max-w-7xl">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#e2bd78]">
+            Encontre seu próximo endereço
+          </p>
+          <div className="mt-3 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div>
               <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
                 Imóveis publicados
