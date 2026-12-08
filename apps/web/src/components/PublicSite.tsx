@@ -569,9 +569,8 @@ function PublicHome({
               Encontre um imóvel para chamar de seu.
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-300">
-              Explore o catálogo e consulte as informações públicas disponíveis.
-              Os canais de contato da imobiliária ainda não estão publicados
-              neste site.
+              Explore o catálogo e fale com nossa equipe pelo botão de WhatsApp
+              disponível em cada imóvel.
             </p>
           </div>
           <InternalLink
