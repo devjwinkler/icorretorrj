@@ -11,6 +11,7 @@
     "db:migrate:status": "tsx src/scripts/run-prisma-migrate.ts status",
     "images:cleanup-rearm": "tsx src/scripts/rearm-image-cleanup.ts",
     "test": "vitest run",
+    "prebuild": "prisma generate --schema prisma/schema.prisma",
     "build": "tsc --project tsconfig.json",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "start": "node dist/server.js"

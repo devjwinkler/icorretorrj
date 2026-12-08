@@ -9,9 +9,12 @@ import { identidadeVisualRoutes } from "./identidade-visual.routes.js";
 import { imovelRoutes } from "./imovel.routes.js";
 import { logotipoImobiliariaRoutes } from "./logotipo-imobiliaria.routes.js";
 
+import { planoParcelasRoutes } from "./plano-parcelas.routes.js";
+
 export const routes = Router();
 
 routes.use(healthRoutes);
+routes.use("/admin/planos-parcelas", planoParcelasRoutes);
 routes.use(authRoutes);
 routes.use(imovelRoutes);
 routes.use(identidadeVisualRoutes);

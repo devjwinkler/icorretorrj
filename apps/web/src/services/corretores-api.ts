@@ -53,12 +53,12 @@ export async function solicitarContatoImovel(slug: string, chaveIdempotencia: st
   return { url: data.url, nomeDestino: data.nomeDestino };
 }
 
-export async function solicitarContatoGeral(): Promise<{ url: string; nomeDestino: string }> {
+export async function solicitarContatoGeral(chaveIdempotencia: string): Promise<{ url: string; nomeDestino: string }> {
   const response = await fetch(`${getApiBaseUrl()}/contato`, {
     method: "POST",
     credentials: "omit",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ chaveIdempotencia: crypto.randomUUID() }),
+    body: JSON.stringify({ chaveIdempotencia }),
   });
   if (!response.ok) throw new Error("Não foi possível direcionar seu contato. Tente novamente.");
   const data: unknown = await response.json();
