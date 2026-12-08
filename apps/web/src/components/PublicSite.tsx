@@ -21,6 +21,7 @@ import {
   type LogotipoMetadadosApi,
 } from "../services/logotipo-api";
 import { ApiConfigurationError } from "../services/api-url";
+import ContactBrokerButton from "./ContactBrokerButton";
 
 const CATALOG_PAGE_SIZE = 12;
 
@@ -277,8 +278,8 @@ function PublicFooter({
             Contato
           </h2>
           <p className="mt-4 text-sm leading-6 text-slate-300">
-            Os canais públicos de contato da imobiliária ainda não estão
-            disponíveis nesta página.
+            Quer saber mais sobre um imóvel? Use o botão de WhatsApp na página
+            do imóvel para falar com a equipe.
           </p>
         </div>
       </div>
@@ -1151,10 +1152,8 @@ function PublicPropertyDetail({
               <p className="text-sm font-semibold text-[#10243b]">
                 Precisa de mais informações?
               </p>
-              <p className="mt-1 text-xs leading-5 text-slate-600">
-                Os canais públicos de contato da imobiliária ainda não estão
-                disponíveis neste site.
-              </p>
+              <p className="mt-1 mb-3 text-xs leading-5 text-slate-600">Fale com nossa equipe sobre este imóvel.</p>
+              <ContactBrokerButton slug={property.slug} />
             </div>
           </aside>
         </div>
