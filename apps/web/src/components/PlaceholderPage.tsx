@@ -1,7 +1,7 @@
 import type { AdminSection } from "./Sidebar";
 import Icon, { type IconName } from "./Icon";
 
-type PlaceholderSection = Exclude<AdminSection, "dashboard" | "categorias">;
+type PlaceholderSection = Exclude<AdminSection, "dashboard" | "categorias" | "parcelas">;
 
 interface SectionContent {
   title: string;

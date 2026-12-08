@@ -86,6 +86,7 @@ model Imovel {
   criadoPorId   String           @map("criado_por_id") @db.Uuid
   criadoPor     Admin            @relation(fields: [criadoPorId], references: [id], onDelete: Restrict)
   fotos         Foto[]
+  planosParcelas PlanoParcelas[]
   leads         Lead[]
 
   @@index([publicado, publicadoEm])
@@ -256,4 +257,34 @@ model EstadoRodizio {
   atualizadoEm           DateTime  @updatedAt @map("atualizado_em")
 
   @@map("estado_rodizio")
+}
+
+model PlanoParcelas {
+  id                 String    @id @default(uuid()) @db.Uuid
+  comprador          String    @db.VarChar(160)
+  imovelId           String?   @map("imovel_id") @db.Uuid
+  imovel             Imovel?   @relation(fields: [imovelId], references: [id], onDelete: SetNull)
+  tituloImovel        String    @map("titulo_imovel") @db.VarChar(180)
+  enderecoImovel      String    @map("endereco_imovel")
+  valorTotal         Decimal   @map("valor_total") @db.Decimal(14, 2)
+  valorMensal        Decimal   @map("valor_mensal") @db.Decimal(14, 2)
+  primeiroVencimento DateTime  @map("primeiro_vencimento") @db.Date
+  criadoEm           DateTime  @default(now()) @map("criado_em")
+  parcelas           Parcela[]
+
+  @@index([imovelId])
+  @@map("planos_parcelas")
+}
+
+model Parcela {
+  id         String       @id @default(uuid()) @db.Uuid
+  planoId    String       @map("plano_id") @db.Uuid
+  plano      PlanoParcelas @relation(fields: [planoId], references: [id], onDelete: Cascade)
+  numero     Int
+  vencimento DateTime     @db.Date
+  valor      Decimal      @db.Decimal(14, 2)
+  paga       Boolean      @default(false)
+
+  @@unique([planoId, numero])
+  @@map("parcelas")
 }

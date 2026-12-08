@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import CategoriesPage from "./components/CategoriesPage";
+import ControleParcelasPage from "./components/ControleParcelasPage";
 import LoginPage from "./components/LoginPage";
 import MetricCard, { type DashboardMetric } from "./components/MetricCard";
 import PlaceholderPage from "./components/PlaceholderPage";
@@ -605,6 +606,8 @@ function AdminPanel({
             <PropertiesPage
               onReauthenticate={onReauthenticate}
             />
+          ) : activeSection === "parcelas" ? (
+            <ControleParcelasPage />
           ) : activeSection === "categorias" ? (
             <CategoriesPage />
           ) : activeSection === "configuracoes" ? (
