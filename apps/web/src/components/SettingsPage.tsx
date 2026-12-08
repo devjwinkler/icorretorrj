@@ -3,9 +3,10 @@ import { useState } from "react";
 import CompanySettingsPage from "./CompanySettingsPage";
 import IdentityVisualSettingsPage from "./IdentityVisualSettingsPage";
 import LogoSettingsPage from "./LogoSettingsPage";
+import BrokersSettingsPage from "./BrokersSettingsPage";
 import type { LogotipoMetadadosApi } from "../services/logotipo-api";
 
-type SettingsSection = "company" | "visual" | "logo";
+type SettingsSection = "company" | "visual" | "logo" | "brokers";
 
 interface SettingsPageProps {
   logotipo: LogotipoMetadadosApi | null;
@@ -20,6 +21,7 @@ export default function SettingsPage({
     useState<SettingsSection>("company");
   const [visualSectionVisited, setVisualSectionVisited] = useState(false);
   const [logoSectionVisited, setLogoSectionVisited] = useState(false);
+  const [brokersSectionVisited, setBrokersSectionVisited] = useState(false);
 
   function showVisualSettings() {
     setVisualSectionVisited(true);
@@ -29,6 +31,11 @@ export default function SettingsPage({
   function showLogoSettings() {
     setLogoSectionVisited(true);
     setActiveSection("logo");
+  }
+
+  function showBrokersSettings() {
+    setBrokersSectionVisited(true);
+    setActiveSection("brokers");
   }
 
   return (
@@ -73,6 +80,14 @@ export default function SettingsPage({
         >
           Logotipo
         </button>
+        <button
+          type="button"
+          aria-current={activeSection === "brokers" ? "page" : undefined}
+          onClick={showBrokersSettings}
+          className={`shrink-0 border-b-2 px-3 py-3 text-sm font-medium transition ${activeSection === "brokers" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+        >
+          Corretores
+        </button>
       </nav>
 
       <div hidden={activeSection !== "company"}>
@@ -88,6 +103,9 @@ export default function SettingsPage({
             onLogotipoChange={onLogotipoChange}
           />
         )}
+      </div>
+      <div hidden={activeSection !== "brokers"}>
+        {brokersSectionVisited && <BrokersSettingsPage />}
       </div>
     </div>
   );

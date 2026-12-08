@@ -3,6 +3,7 @@ import PropertyPhoto from "./PropertyPhoto";
 import PublicLink from "./PublicLink";
 import type { Navigate } from "../services/browser-router";
 import type { PublicImovelListagem } from "../services/public-imovel-api";
+import ContactBrokerButton from "./ContactBrokerButton";
 
 function formatCurrency(value: string): string {
   return new Intl.NumberFormat("pt-BR", {
@@ -91,6 +92,9 @@ export default function PublicPropertyCard({
           </div>
         </div>
       </PublicLink>
+      <div className="px-5 pb-5">
+        <ContactBrokerButton slug={property.slug} />
+      </div>
     </article>
   );
 }

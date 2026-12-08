@@ -16,11 +16,16 @@ import {
   receberFotosParaAdicionar,
   receberImagensDoImovel,
 } from "../middlewares/imovel-upload.middleware.js";
+import { registrarContatoPublicoController } from "../controllers/lead-publico.controller.js";
 
 export const imovelRoutes = Router();
 
 imovelRoutes.get("/imoveis", listarImoveisPublicosController);
 imovelRoutes.get("/imoveis/:slug", buscarImovelPublicoPorSlugController);
+imovelRoutes.post(
+  "/imoveis/:slug/contato",
+  registrarContatoPublicoController,
+);
 
 imovelRoutes.use("/admin/imoveis", requireAuthenticatedAdmin);
 
