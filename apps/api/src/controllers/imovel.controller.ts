@@ -33,6 +33,7 @@ import {
   excluirImovel,
   listarImoveis,
   listarImoveisPublicos,
+  listarOpcoesFiltrosImoveis,
   buscarImovelPublicoPorSlug,
 } from "../services/imovel.service.js";
 import {
@@ -237,6 +238,30 @@ export const listarImoveisPublicosController: RequestHandler = async (
   try {
     const resultado = await listarImoveisPublicos(parsedQuery.data);
     response.status(200).json(resultado);
+  } catch {
+    response.status(500).json({ message: PUBLIC_LIST_INTERNAL_ERROR_MESSAGE });
+  }
+};
+
+export const listarOpcoesFiltrosImoveisController: RequestHandler = async (
+  _request,
+  response,
+) => {
+  try {
+    const opcoes = await listarOpcoesFiltrosImoveis(false);
+    response.status(200).json(opcoes);
+  } catch {
+    response.status(500).json({ message: LIST_INTERNAL_ERROR_MESSAGE });
+  }
+};
+
+export const listarOpcoesFiltrosImoveisPublicosController: RequestHandler = async (
+  _request,
+  response,
+) => {
+  try {
+    const opcoes = await listarOpcoesFiltrosImoveis(true);
+    response.status(200).json(opcoes);
   } catch {
     response.status(500).json({ message: PUBLIC_LIST_INTERNAL_ERROR_MESSAGE });
   }

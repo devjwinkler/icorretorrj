@@ -63,6 +63,17 @@ export interface ListarImoveisPublicosParams {
   finalidade?: PublicImovelFinalidade;
   cidade?: string;
   estado?: string;
+  bairro?: string;
+  quartos?: number;
+  categoriaId?: string;
+}
+
+export interface OpcoesFiltrosImoveisPublicos {
+  bairros: string[];
+  cidades: string[];
+  estados: string[];
+  quartos: number[];
+  categorias: Array<{ id: string; nome: string }>;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -206,6 +217,9 @@ export async function listarImoveisPublicos(
   if (filters.finalidade) query.set("finalidade", filters.finalidade);
   if (filters.cidade) query.set("cidade", filters.cidade);
   if (filters.estado) query.set("estado", filters.estado);
+  if (filters.bairro) query.set("bairro", filters.bairro);
+  if (filters.quartos !== undefined) query.set("quartos", String(filters.quartos));
+  if (filters.categoriaId) query.set("categoriaId", filters.categoriaId);
 
   const body = await buscarJson(`/imoveis?${query}`);
   if (!isImoveisListagemResponse(body)) {
@@ -213,6 +227,29 @@ export async function listarImoveisPublicos(
   }
 
   return body;
+}
+
+export async function listarOpcoesFiltrosImoveisPublicos(): Promise<OpcoesFiltrosImoveisPublicos> {
+  const body = await buscarJson("/imoveis/opcoes-filtro");
+  if (
+    !isRecord(body) ||
+    !Array.isArray(body.bairros) || !body.bairros.every((item) => typeof item === "string") ||
+    !Array.isArray(body.cidades) || !body.cidades.every((item) => typeof item === "string") ||
+    !Array.isArray(body.estados) || !body.estados.every((item) => typeof item === "string") ||
+    !Array.isArray(body.quartos) || !body.quartos.every((item) => typeof item === "number") ||
+    !Array.isArray(body.categorias) || !body.categorias.every((item) =>
+      isRecord(item) && typeof item.id === "string" && typeof item.nome === "string"
+    )
+  ) {
+    throw new Error("O servidor retornou opções de filtro inválidas.");
+  }
+  return {
+    bairros: body.bairros as string[],
+    cidades: body.cidades as string[],
+    estados: body.estados as string[],
+    quartos: body.quartos as number[],
+    categorias: body.categorias as Array<{ id: string; nome: string }>,
+  };
 }
 
 export async function buscarImovelPublico(

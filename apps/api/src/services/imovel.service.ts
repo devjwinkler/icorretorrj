@@ -1654,7 +1654,13 @@ export async function adicionarFotosImovel(
 
 type FiltrosImoveis = Pick<
   ListarImoveisInput,
-  "titulo" | "categoriaId" | "finalidade" | "cidade" | "estado"
+  | "titulo"
+  | "categoriaId"
+  | "finalidade"
+  | "cidade"
+  | "estado"
+  | "bairro"
+  | "quartos"
 >;
 
 function criarFiltrosImoveis({
@@ -1663,13 +1669,17 @@ function criarFiltrosImoveis({
   finalidade,
   cidade,
   estado,
+  bairro,
+  quartos,
 }: FiltrosImoveis): Prisma.ImovelWhereInput {
   return {
     ...(titulo ? { titulo: { contains: titulo, mode: "insensitive" } } : {}),
     ...(categoriaId ? { categoriaId } : {}),
     ...(finalidade ? { finalidade } : {}),
-    ...(cidade ? { cidade: { contains: cidade, mode: "insensitive" } } : {}),
+    ...(cidade ? { cidade } : {}),
     ...(estado ? { estado } : {}),
+    ...(bairro ? { bairro } : {}),
+    ...(quartos !== undefined ? { quartos } : {}),
   };
 }
 
@@ -1682,9 +1692,19 @@ export async function listarImoveis({
   publicado,
   cidade,
   estado,
+  bairro,
+  quartos,
 }: ListarImoveisInput) {
   const where: Prisma.ImovelWhereInput = {
-    ...criarFiltrosImoveis({ titulo, categoriaId, finalidade, cidade, estado }),
+    ...criarFiltrosImoveis({
+      titulo,
+      categoriaId,
+      finalidade,
+      cidade,
+      estado,
+      bairro,
+      quartos,
+    }),
     ...(publicado !== undefined ? { publicado } : {}),
   };
 
@@ -1749,6 +1769,53 @@ export async function listarImoveis({
       total,
       totalPaginas: Math.ceil(total / limite),
     },
+  };
+}
+
+export async function listarOpcoesFiltrosImoveis(apenasPublicados = false) {
+  const where: Prisma.ImovelWhereInput = apenasPublicados
+    ? { publicado: true }
+    : {};
+  const [bairros, cidades, estados, quartos, categorias] = await Promise.all([
+    prisma.imovel.findMany({
+      where,
+      distinct: ["bairro"],
+      select: { bairro: true },
+      orderBy: { bairro: "asc" },
+    }),
+    prisma.imovel.findMany({
+      where,
+      distinct: ["cidade"],
+      select: { cidade: true },
+      orderBy: { cidade: "asc" },
+    }),
+    prisma.imovel.findMany({
+      where,
+      distinct: ["estado"],
+      select: { estado: true },
+      orderBy: { estado: "asc" },
+    }),
+    prisma.imovel.findMany({
+      where,
+      distinct: ["quartos"],
+      select: { quartos: true },
+      orderBy: { quartos: "asc" },
+    }),
+    prisma.categoriaImovel.findMany({
+      where: apenasPublicados
+        ? { imoveis: { some: { publicado: true } } }
+        : {},
+      select: { id: true, nome: true },
+      orderBy: { nome: "asc" },
+    }),
+  ]);
+
+  return {
+    bairros: bairros.flatMap(({ bairro }) => (bairro ? [bairro] : [])),
+    cidades: cidades.map(({ cidade }) => cidade),
+    estados: estados.map(({ estado }) => estado),
+    quartos: quartos.map(({ quartos: quantidade }) => quantidade),
+    categorias,
   };
 }
 

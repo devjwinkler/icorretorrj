@@ -1,7 +1,14 @@
-import { useState } from "react";
-import { solicitarContatoImovel } from "../services/corretores-api";
+import { useRef, useState } from "react";
+import { solicitarContatoGeral, solicitarContatoImovel } from "../services/corretores-api";
 
-export default function ContactBrokerButton({ slug, className = "" }: { slug: string; className?: string }) {
+type ContactProps = { slug?: string; className?: string };
+
+export default function ContactBrokerButton(props: ContactProps) {
+  return <ContactButton key={props.slug ?? ""} {...props} />;
+}
+
+function ContactButton({ slug, className = "" }: ContactProps) {
+  const chave = useRef<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -10,7 +17,10 @@ export default function ContactBrokerButton({ slug, className = "" }: { slug: st
     setLoading(true);
     setError("");
     try {
-      const { url } = await solicitarContatoImovel(slug, crypto.randomUUID());
+      chave.current ??= crypto.randomUUID();
+      const { url } = slug
+        ? await solicitarContatoImovel(slug, chave.current)
+        : await solicitarContatoGeral(chave.current);
       window.location.assign(url);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Não foi possível iniciar o contato.");

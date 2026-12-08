@@ -136,6 +136,8 @@ export const listarImoveisSchema = z
     publicado: publicadoSchema.optional(),
     cidade: textoOpcional(100),
     estado: estadoSchema.optional(),
+    bairro: textoOpcional(100),
+    quartos: z.coerce.number().int().min(0).max(100).optional(),
   })
   .strict("A consulta contém parâmetros não permitidos.");
 

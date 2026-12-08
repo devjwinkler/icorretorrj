@@ -223,14 +223,14 @@ model Lead {
   imovel            Imovel?               @relation(fields: [imovelId], references: [id], onDelete: SetNull, map: "leads_imovel_id_fkey")
   nomeDestino       String                @map("nome_destino") @db.Text
   whatsappDestino   String                @map("whatsapp_destino") @db.VarChar(15)
-  imovelIdSnapshot  String                @map("imovel_id_snapshot") @db.Uuid
-  tituloImovel      String                @map("titulo_imovel") @db.VarChar(180)
-  slugImovel        String                @map("slug_imovel") @db.VarChar(200)
-  categoriaImovel   String                @map("categoria_imovel") @db.VarChar(100)
-  cidadeImovel      String                @map("cidade_imovel") @db.VarChar(100)
-  estadoImovel      String                @map("estado_imovel") @db.Char(2)
-  precoImovel       Decimal               @map("preco_imovel") @db.Decimal(14, 2)
-  finalidadeImovel  FinalidadeImovel      @map("finalidade_imovel")
+  imovelIdSnapshot  String?               @map("imovel_id_snapshot") @db.Uuid
+  tituloImovel      String?               @map("titulo_imovel") @db.VarChar(180)
+  slugImovel        String?               @map("slug_imovel") @db.VarChar(200)
+  categoriaImovel   String?               @map("categoria_imovel") @db.VarChar(100)
+  cidadeImovel      String?               @map("cidade_imovel") @db.VarChar(100)
+  estadoImovel      String?               @map("estado_imovel") @db.Char(2)
+  precoImovel       Decimal?              @map("preco_imovel") @db.Decimal(14, 2)
+  finalidadeImovel  FinalidadeImovel?     @map("finalidade_imovel")
   linkWhatsapp      String                @map("link_whatsapp") @db.Text
   criadoEm          DateTime              @default(now()) @map("criado_em")
   atualizadoEm      DateTime              @updatedAt @map("atualizado_em")
