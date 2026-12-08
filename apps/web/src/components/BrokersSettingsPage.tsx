@@ -41,10 +41,68 @@ export default function BrokersSettingsPage() {
 
   return <section className="space-y-6">
     <div><h1 className="text-xl font-semibold text-foreground">Corretores e rodízio de WhatsApp</h1><p className="mt-1 text-sm text-muted-foreground">Cadastre os corretores ativos. Os novos contatos serão distribuídos em sequência entre eles.</p></div>
-    <form onSubmit={(event) => void submit(event)} className="grid gap-4 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-      <label className="block text-sm font-medium">Nome do corretor<input className={`${inputClass} mt-1.5`} value={nome} onChange={(event) => setNome(event.target.value)} required maxLength={120} placeholder="Ex.: Maria Silva" /></label>
-      <label className="block text-sm font-medium">WhatsApp<input className={`${inputClass} mt-1.5`} type="tel" inputMode="tel" value={whatsapp} onChange={(event) => setWhatsapp(event.target.value)} required maxLength={24} placeholder="Ex.: +55 (21) 99999-9999" /><span className="mt-1 block text-xs text-muted-foreground">Inclua código do país e DDD.</span></label>
-      <div className="flex gap-2"><button disabled={saving} className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{saving ? "Salvando…" : editing ? "Salvar alterações" : "Adicionar corretor"}</button>{editing && <button type="button" onClick={() => { setEditing(null); setNome(""); setWhatsapp(""); }} className="min-h-11 rounded-xl border border-border px-4 text-sm">Cancelar</button>}</div>
+    <form
+      onSubmit={(event) => void submit(event)}
+      className="space-y-5 rounded-2xl border border-border bg-surface p-5"
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block text-sm font-medium">
+          Nome do corretor
+          <input
+            className={`${inputClass} mt-1.5`}
+            value={nome}
+            onChange={(event) => setNome(event.target.value)}
+            required
+            maxLength={120}
+            placeholder="Ex.: Maria Silva"
+          />
+        </label>
+        <label className="block text-sm font-medium">
+          WhatsApp
+          <input
+            className={`${inputClass} mt-1.5`}
+            type="tel"
+            inputMode="tel"
+            value={whatsapp}
+            onChange={(event) => setWhatsapp(event.target.value)}
+            required
+            maxLength={24}
+            placeholder="Ex.: +55 (21) 99999-9999"
+            aria-describedby="corretor-whatsapp-hint"
+          />
+          <span
+            id="corretor-whatsapp-hint"
+            className="mt-1 block text-xs text-muted-foreground"
+          >
+            Inclua código do país e DDD.
+          </span>
+        </label>
+      </div>
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        {editing && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditing(null);
+              setNome("");
+              setWhatsapp("");
+            }}
+            className="min-h-11 rounded-xl border border-border px-5 text-sm font-semibold text-foreground hover:bg-muted"
+          >
+            Cancelar
+          </button>
+        )}
+        <button
+          disabled={saving}
+          className="min-h-11 rounded-xl bg-[#10243b] px-5 text-sm font-semibold text-white transition hover:bg-[#183653] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c69a45] disabled:cursor-wait disabled:opacity-60"
+        >
+          {saving
+            ? "Salvando…"
+            : editing
+              ? "Salvar alterações"
+              : "Adicionar corretor"}
+        </button>
+      </div>
     </form>
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}{success && <p role="status" className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">{success}</p>}
     <div className="overflow-hidden rounded-2xl border border-border bg-surface"><div className="border-b border-border px-5 py-4"><h2 className="font-semibold">Equipe de atendimento</h2></div>{loading ? <p className="p-5 text-sm text-muted-foreground">Carregando…</p> : corretores.length === 0 ? <p className="p-5 text-sm text-muted-foreground">Nenhum corretor cadastrado. Enquanto isso, os contatos usam o WhatsApp institucional.</p> : <ul className="divide-y divide-border">{corretores.map((corretor) => <li key={corretor.id} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium">{corretor.nome} <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${corretor.ativo ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-600"}`}>{corretor.ativo ? "Ativo no rodízio" : "Inativo"}</span></p><p className="mt-1 text-sm text-muted-foreground">+{corretor.whatsapp} · {corretor.leads ?? 0} contatos</p></div><div className="flex gap-2"><button type="button" onClick={() => edit(corretor)} className="rounded-lg border border-border px-3 py-2 text-sm">Editar</button><button type="button" onClick={() => void toggle(corretor)} className="rounded-lg border border-border px-3 py-2 text-sm">{corretor.ativo ? "Desativar" : "Ativar"}</button></div></li>)}</ul>}</div>
