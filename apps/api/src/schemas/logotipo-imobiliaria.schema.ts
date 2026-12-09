@@ -30,7 +30,7 @@ const publicUrlSchema = z.string().url().refine(
 );
 
 export const logotipoImobiliariaSchema = z
-  .object({
+  .strictObject({
     storageKey: storageKeySchema,
     url: publicUrlSchema,
     format: z.literal(LOGOTIPO_FORMAT),
@@ -44,7 +44,6 @@ export const logotipoImobiliariaSchema = z
       .int()
       .min(MIN_LOGOTIPO_OUTPUT_DIMENSION)
       .max(MAX_LOGOTIPO_OUTPUT_DIMENSION),
-  })
-  .strict("Os metadados do logotipo contêm campos não permitidos.");
+  }, { error: (issue) => issue.code === "unrecognized_keys" ? "Os metadados do logotipo contêm campos não permitidos." : undefined });
 
 export type LogotipoImobiliaria = z.infer<typeof logotipoImobiliariaSchema>;
