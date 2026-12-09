@@ -23,7 +23,8 @@ export const pessoaAluguelSchema = z.object({
 }).strict();
 
 const data = z.string().date().refine(v => !v.startsWith("0000"));
-const percentual = valorMonetarioSchema.refine(v => new Prisma.Decimal(v).lte(100));
+const decimalSeguro = (v: string) => /^\d{1,12}(?:\.\d{1,2})?$/.test(v);
+const percentual = valorMonetarioSchema.refine(v => decimalSeguro(v) && new Prisma.Decimal(v).lte(100));
 const tipoTaxa = z.enum(["PERCENTUAL", "FIXA"]);
 
 export const contratoAluguelSchema = z.object({
@@ -38,7 +39,7 @@ export const contratoAluguelSchema = z.object({
   inicio: data,
   termino: data,
   primeiroVencimento: data,
-  valorAluguel: valorMonetarioSchema.refine(v => new Prisma.Decimal(v).gt(0)),
+  valorAluguel: valorMonetarioSchema.refine(v => decimalSeguro(v) && new Prisma.Decimal(v).gt(0)),
   tipoTaxaLocacao: tipoTaxa,
   taxaLocacao: valorMonetarioSchema,
   tipoTaxaAdministracao: tipoTaxa,
@@ -55,7 +56,7 @@ export const contratoAluguelSchema = z.object({
     ["taxaLocacao", v.tipoTaxaLocacao, v.taxaLocacao],
     ["taxaAdministracao", v.tipoTaxaAdministracao, v.taxaAdministracao],
   ] as const) {
-    if (new Prisma.Decimal(valor).gt(tipo === "PERCENTUAL" ? "100" : v.valorAluguel))
+    if (decimalSeguro(valor) && decimalSeguro(v.valorAluguel) && new Prisma.Decimal(valor).gt(tipo === "PERCENTUAL" ? "100" : v.valorAluguel))
       ctx.addIssue({ code: "custom", path: [campo], message: "Taxa superior ao limite permitido." });
   }
 });
