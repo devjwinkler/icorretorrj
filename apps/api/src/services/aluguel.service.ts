@@ -1,3 +1,4 @@
+import { gerarMensalidades, diaUtc } from "./aluguel-calculo.js";
 import { prisma } from "../lib/prisma.js";
 import type { PessoaAluguelDados, ContratoAluguelDados, AluguelLista } from "../schemas/aluguel.schema.js";
 
@@ -43,13 +44,15 @@ export async function listarContratos(q: AluguelLista) {
 export const buscarContrato = (id: string) => prisma.contratoAluguel.findUniqueOrThrow({ where: { id }, include });
 
 export function criarContrato(dados: ContratoAluguelDados) {
-  const data = (v: string) => new Date(v + "T00:00:00Z");
+  const data = diaUtc;
   return prisma.contratoAluguel.create({
     data: {
       ...dados,
       inicio: data(dados.inicio),
       termino: data(dados.termino),
       primeiroVencimento: data(dados.primeiroVencimento),
+      feriados: [...new Set(dados.feriados)].map(data),
+      mensalidades: { create: gerarMensalidades(dados, data(dados.primeiroVencimento), data(dados.termino)) },
     },
     include,
   });

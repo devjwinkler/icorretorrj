@@ -20,4 +20,13 @@ aluguelRoutes.put("/inquilinos/:id", requireCsrfToken, controller.editarInquilin
 aluguelRoutes.get("/contratos", controller.listarContratos);
 aluguelRoutes.get("/contratos/:id", controller.buscarContrato);
 aluguelRoutes.post("/contratos", requireCsrfToken, controller.criarContrato);
+aluguelRoutes.get("/mensalidades", controller.listarMensalidades);
+aluguelRoutes.get("/mensalidades/:id", controller.buscarMensalidade);
+aluguelRoutes.post("/mensalidades/:id/pagamento", requireCsrfToken, controller.registrarPagamento);
+aluguelRoutes.delete("/mensalidades/:id/pagamento", requireCsrfToken, controller.reabrirPagamento);
+aluguelRoutes.post("/mensalidades/:id/repasse", requireCsrfToken, controller.registrarRepasse);
+aluguelRoutes.delete("/mensalidades/:id/repasse", requireCsrfToken, controller.reabrirRepasse);
+aluguelRoutes.put("/contratos/:id/feriados", requireCsrfToken, controller.atualizarFeriados);
+aluguelRoutes.post("/contratos/:id/reajuste", requireCsrfToken, controller.reajustarContrato);
+aluguelRoutes.post("/contratos/:id/encerramento", requireCsrfToken, controller.encerrarContrato);
 aluguelRoutes.use(controller.tratarErro);

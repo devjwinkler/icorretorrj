@@ -48,7 +48,12 @@ export const contratoAluguelSchema = z.object({
   toleranciaDias: z.number().int().min(0).max(365).default(5),
   tipoTolerancia: z.enum(["UTEIS", "CORRIDOS"]).default("UTEIS"),
   multaImobiliariaPercentual: percentual,
+  feriados: z.array(data).max(4000).default([]),
 }).strict().superRefine((v, ctx) => {
+  const primeiro = new Date(v.primeiroVencimento);
+  const fim = new Date(v.termino);
+  if ((fim.getUTCFullYear() - primeiro.getUTCFullYear()) * 12 + fim.getUTCMonth() - primeiro.getUTCMonth() >= 1200)
+    ctx.addIssue({ code: "custom", path: ["termino"], message: "Limite de 1.200 mensalidades." });
   if (v.termino < v.inicio) ctx.addIssue({ code: "custom", path: ["termino"], message: "O término deve ser posterior ou igual ao início." });
   if (v.primeiroVencimento < v.inicio || v.primeiroVencimento > v.termino)
     ctx.addIssue({ code: "custom", path: ["primeiroVencimento"], message: "O vencimento deve estar dentro do contrato." });
@@ -69,3 +74,35 @@ export const aluguelListaSchema = z.object({
 export type PessoaAluguelDados = z.infer<typeof pessoaAluguelSchema>;
 export type ContratoAluguelDados = z.infer<typeof contratoAluguelSchema>;
 export type AluguelLista = z.infer<typeof aluguelListaSchema>;
+
+export const mensalidadesListaSchema = aluguelListaSchema.extend({
+  mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).refine(v => !v.startsWith("0000")).optional(),
+  contratoId: z.string().uuid().optional(),
+});
+export const pagamentoAluguelSchema = z.object({
+  dataPagamento: data,
+  multaCobrada: valorMonetarioSchema.optional(),
+}).strict();
+export const repasseAluguelSchema = z.object({ dataRepasse: data }).strict();
+export const feriadosAluguelSchema = z.object({ feriados: z.array(data).max(4000) }).strict();
+export const reajusteAluguelSchema = z.object({
+  vigencia: data,
+  valorAluguel: valorMonetarioSchema.refine(v => decimalSeguro(v) && new Prisma.Decimal(v).gt(0)),
+  tipoTaxaLocacao: tipoTaxa,
+  taxaLocacao: valorMonetarioSchema,
+  tipoTaxaAdministracao: tipoTaxa,
+  taxaAdministracao: valorMonetarioSchema,
+  multaPercentual: percentual,
+  toleranciaDias: z.number().int().min(0).max(365),
+  tipoTolerancia: z.enum(["UTEIS", "CORRIDOS"]),
+  multaImobiliariaPercentual: percentual,
+}).strict().superRefine((v, ctx) => {
+  for (const [campo, tipo, valor] of [
+    ["taxaLocacao", v.tipoTaxaLocacao, v.taxaLocacao],
+    ["taxaAdministracao", v.tipoTaxaAdministracao, v.taxaAdministracao],
+  ] as const) {
+    if (decimalSeguro(valor) && decimalSeguro(v.valorAluguel) && new Prisma.Decimal(valor).gt(tipo === "PERCENTUAL" ? "100" : v.valorAluguel))
+      ctx.addIssue({ code: "custom", path: [campo], message: "Taxa superior ao limite permitido." });
+  }
+});
+export const encerrarAluguelSchema = z.object({ termino: data }).strict();

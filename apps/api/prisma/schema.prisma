@@ -353,8 +353,35 @@ model ContratoAluguel {
   criadoEm              DateTime            @default(now()) @map("criado_em")
   atualizadoEm          DateTime            @updatedAt @map("atualizado_em")
 
+  mensalidades MensalidadeAluguel[]
+  feriados DateTime[] @default([]) @db.Date
+
   @@index([proprietarioId])
   @@index([inquilinoId])
   @@index([termino, id])
   @@map("contratos_aluguel")
+}
+
+model MensalidadeAluguel {
+  id               String          @id @default(uuid()) @db.Uuid
+  contratoId       String          @map("contrato_id") @db.Uuid
+  contrato         ContratoAluguel @relation(fields: [contratoId], references: [id], onDelete: Restrict)
+  numero           Int
+  vencimento       DateTime        @db.Date
+  valorAluguel     Decimal         @map("valor_aluguel") @db.Decimal(14, 2)
+  tipoTaxa         String          @map("tipo_taxa") @db.VarChar(10)
+  valorTaxa        Decimal         @map("valor_taxa") @db.Decimal(14, 2)
+  multaPercentual  Decimal         @map("multa_percentual") @db.Decimal(5, 2)
+  toleranciaDias   Int             @map("tolerancia_dias")
+  tipoTolerancia   String          @map("tipo_tolerancia") @db.VarChar(8)
+  multaImobiliariaPercentual Decimal @map("multa_imobiliaria_percentual") @db.Decimal(5, 2)
+  pagaEm           DateTime?       @map("paga_em") @db.Date
+  multaCobrada     Decimal?        @map("multa_cobrada") @db.Decimal(14, 2)
+  multaImobiliaria Decimal?        @map("multa_imobiliaria") @db.Decimal(14, 2)
+  repassadaEm      DateTime?       @map("repassada_em") @db.Date
+  cancelada        Boolean         @default(false)
+
+  @@unique([contratoId, numero])
+  @@index([vencimento, id])
+  @@map("mensalidades_aluguel")
 }
