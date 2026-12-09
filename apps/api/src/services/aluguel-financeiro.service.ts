@@ -33,12 +33,26 @@ export async function listarMensalidades(q: z.infer<typeof mensalidadesListaSche
     ...(q.contratoId ? { contratoId: q.contratoId } : {}),
     ...(inicio && fim ? { vencimento: { gte: inicio, lt: fim } } : {}),
   };
-  const [registros, total] = await prisma.$transaction([
+  const somas = { valorAluguel: true, valorTaxa: true, multaCobrada: true, multaImobiliaria: true } as const;
+  const [registros, total, abertos, pagos, repasses] = await prisma.$transaction([
     prisma.mensalidadeAluguel.findMany({ where, include: incluir, orderBy: [{ vencimento: "asc" }, { id: "asc" }], skip: (q.pagina - 1) * q.limite, take: q.limite }),
     prisma.mensalidadeAluguel.count({ where }),
-  ]);
+    prisma.mensalidadeAluguel.aggregate({ where: { ...where, cancelada: false, pagaEm: null }, _sum: somas }),
+    prisma.mensalidadeAluguel.aggregate({ where: { ...where, cancelada: false, pagaEm: { not: null } }, _sum: somas }),
+    prisma.mensalidadeAluguel.aggregate({ where: { ...where, cancelada: false, pagaEm: { not: null }, repassadaEm: null }, _sum: somas }),
+  ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
   const hoje = hojeSaoPaulo();
-  return { registros: registros.map(m => apresentar(m, hoje)), paginacao: { pagina: q.pagina, limite: q.limite, total } };
+  const zero = new Prisma.Decimal(0);
+  const calcular = (s: typeof pagos._sum) => ({
+    recebido: (s.valorAluguel ?? zero).plus(s.multaCobrada ?? zero),
+    receita: (s.valorTaxa ?? zero).plus(s.multaImobiliaria ?? zero),
+  });
+  const p = calcular(pagos._sum);
+  const r = calcular(repasses._sum);
+  return { registros: registros.map(m => apresentar(m, hoje)), paginacao: { pagina: q.pagina, limite: q.limite, total },
+    resumo: { emAberto: abertos._sum.valorAluguel ?? zero, recebido: p.recebido, receita: p.receita,
+      repassePendente: r.recebido.minus(r.receita) },
+  };
 }
 
 const transacao = <T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) =>

@@ -1,0 +1,13 @@
+@media print {
+  body:has(.aluguel-recibo) *:not(:has(.aluguel-recibo)):not(.aluguel-recibo):not(.aluguel-recibo *) {
+    display: none !important;
+  }
+  body:has(.aluguel-recibo), body:has(.aluguel-recibo) *:has(.aluguel-recibo) {
+    display: block !important; position: static !important; margin: 0 !important; padding: 0 !important;
+    width: auto !important; min-height: 0 !important; height: auto !important; overflow: visible !important;
+    background: #fff !important; border: 0 !important; box-shadow: none !important;
+  }
+  body:has(.aluguel-recibo) .aluguel-recibo {
+    padding: 15mm; color: #111; background: #fff; box-sizing: border-box;
+  }
+}
