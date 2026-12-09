@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import { aluguelRoutes } from "./aluguel.routes.js";
 import { authRoutes } from "./auth.routes.js";
 import { categoriaRoutes } from "./categoria.routes.js";
 import { corretorRoutes } from "./corretor.routes.js";
@@ -14,6 +15,7 @@ import { planoParcelasRoutes } from "./plano-parcelas.routes.js";
 export const routes = Router();
 
 routes.use(healthRoutes);
+routes.use("/admin/alugueis", aluguelRoutes);
 routes.use("/admin/planos-parcelas", planoParcelasRoutes);
 routes.use(authRoutes);
 routes.use(imovelRoutes);
