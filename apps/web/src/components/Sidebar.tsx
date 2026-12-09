@@ -7,6 +7,7 @@ export type AdminSection =
   | "imoveis"
   | "categorias"
   | "parcelas"
+  | "alugueis"
   | "configuracoes";
 
 interface SidebarProps {
@@ -28,6 +29,7 @@ const mainNavigation = [
   { label: "Imóveis", icon: "building", section: "imoveis" },
   { label: "Categorias", icon: "layers", section: "categorias" },
   { label: "Controle de parcelas", icon: "calendar", section: "parcelas" },
+  { label: "Controle de aluguéis", icon: "building", section: "alugueis" },
 ] satisfies NavigationItem[];
 
 const preferenceNavigation = [

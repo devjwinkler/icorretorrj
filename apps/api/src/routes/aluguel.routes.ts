@@ -1,0 +1,32 @@
+import { Router } from "express";
+import * as controller from "../controllers/aluguel.controller.js";
+import { requireAuthenticatedAdmin } from "../middlewares/auth.middleware.js";
+import { requireCsrfToken } from "../middlewares/csrf.middleware.js";
+
+export const aluguelRoutes = Router();
+aluguelRoutes.use(requireAuthenticatedAdmin);
+aluguelRoutes.use((_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+aluguelRoutes.get("/proprietarios", controller.listarProprietarios);
+aluguelRoutes.get("/proprietarios/:id", controller.buscarProprietario);
+aluguelRoutes.post("/proprietarios", requireCsrfToken, controller.criarProprietario);
+aluguelRoutes.put("/proprietarios/:id", requireCsrfToken, controller.editarProprietario);
+aluguelRoutes.get("/inquilinos", controller.listarInquilinos);
+aluguelRoutes.get("/inquilinos/:id", controller.buscarInquilino);
+aluguelRoutes.post("/inquilinos", requireCsrfToken, controller.criarInquilino);
+aluguelRoutes.put("/inquilinos/:id", requireCsrfToken, controller.editarInquilino);
+aluguelRoutes.get("/contratos", controller.listarContratos);
+aluguelRoutes.get("/contratos/:id", controller.buscarContrato);
+aluguelRoutes.post("/contratos", requireCsrfToken, controller.criarContrato);
+aluguelRoutes.get("/mensalidades", controller.listarMensalidades);
+aluguelRoutes.get("/mensalidades/:id", controller.buscarMensalidade);
+aluguelRoutes.post("/mensalidades/:id/pagamento", requireCsrfToken, controller.registrarPagamento);
+aluguelRoutes.delete("/mensalidades/:id/pagamento", requireCsrfToken, controller.reabrirPagamento);
+aluguelRoutes.post("/mensalidades/:id/repasse", requireCsrfToken, controller.registrarRepasse);
+aluguelRoutes.delete("/mensalidades/:id/repasse", requireCsrfToken, controller.reabrirRepasse);
+aluguelRoutes.put("/contratos/:id/feriados", requireCsrfToken, controller.atualizarFeriados);
+aluguelRoutes.post("/contratos/:id/reajuste", requireCsrfToken, controller.reajustarContrato);
+aluguelRoutes.post("/contratos/:id/encerramento", requireCsrfToken, controller.encerrarContrato);
+aluguelRoutes.use(controller.tratarErro);
