@@ -1227,7 +1227,7 @@ describe("criarImovel", () => {
         categoriaId: CATEGORIA_ID,
         finalidade: FinalidadeImovel.VENDA,
         publicado: false,
-        cidade: { contains: "São Paulo", mode: "insensitive" },
+        cidade: "São Paulo",
         estado: "SP",
       };
       expect(prismaMocks.propertyFindMany).toHaveBeenCalledWith(

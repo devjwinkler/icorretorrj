@@ -9,7 +9,7 @@ type PromptOptions = {
 const prismaMocks = vi.hoisted(() => ({
   input: vi.fn<(options: PromptOptions) => Promise<string>>(),
   password: vi.fn<(options: PromptOptions) => Promise<string>>(),
-  loadEnv: vi.fn(),
+  loadAdminEnv: vi.fn(),
   bcryptHash: vi.fn(),
   adminFindFirst: vi.fn(),
   adminCreate: vi.fn(),
@@ -30,14 +30,8 @@ vi.mock("bcrypt", () => ({
   },
 }));
 
-vi.mock("dotenv", () => ({
-  config: prismaMocks.loadEnv,
-}));
-
-vi.mock("../config/admin-env.js", () => ({
-  adminEnv: {
-    ADMIN_DATABASE_URL: "postgresql://test:test@localhost:5432/icorretor_test",
-  },
+vi.mock("../config/load-admin-env.js", () => ({
+  loadAdminEnv: prismaMocks.loadAdminEnv,
 }));
 
 vi.mock("../lib/admin-prisma.js", () => ({
@@ -121,7 +115,7 @@ beforeEach(() => {
 
   prismaMocks.input.mockReset();
   prismaMocks.password.mockReset();
-  prismaMocks.loadEnv.mockReset();
+  prismaMocks.loadAdminEnv.mockReset();
   prismaMocks.bcryptHash.mockReset();
   prismaMocks.adminFindFirst.mockReset();
   prismaMocks.adminCreate.mockReset();
