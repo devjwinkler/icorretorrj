@@ -35,7 +35,7 @@ const estadoOpcionalSchema = z
   .optional();
 
 export const dadosImobiliariaSchema = z
-  .object({
+  .strictObject({
     nome: z
       .string()
       .trim()
@@ -53,7 +53,6 @@ export const dadosImobiliariaSchema = z
     bairro: textoOpcionalSchema,
     cidade: textoOpcionalSchema,
     estado: estadoOpcionalSchema,
-  })
-  .strict("A requisição contém campos não permitidos.");
+  }, { error: (issue) => issue.code === "unrecognized_keys" ? "A requisição contém campos não permitidos." : undefined });
 
 export type DadosImobiliaria = z.infer<typeof dadosImobiliariaSchema>;

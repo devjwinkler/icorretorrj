@@ -15,7 +15,7 @@ const hexColorSchema = z
 
 // A referência do logotipo é gerenciada pelo backend após o upload, nunca pelo cliente.
 export const identidadeVisualSchema = z
-  .object({
+  .strictObject({
     primaryColor: hexColorSchema.default(
       IDENTIDADE_VISUAL_DEFAULTS.primaryColor,
     ),
@@ -25,7 +25,6 @@ export const identidadeVisualSchema = z
     highlightColor: hexColorSchema.default(
       IDENTIDADE_VISUAL_DEFAULTS.highlightColor,
     ),
-  })
-  .strict("A requisição contém campos não permitidos.");
+  }, { error: (issue) => issue.code === "unrecognized_keys" ? "A requisição contém campos não permitidos." : undefined });
 
 export type IdentidadeVisual = z.infer<typeof identidadeVisualSchema>;

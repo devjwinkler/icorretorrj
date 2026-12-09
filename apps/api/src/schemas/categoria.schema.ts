@@ -9,24 +9,21 @@ export const nomeCategoriaSchema = z
 export const categoriaIdSchema = z.string().uuid("Informe uma categoria válida.");
 
 export const criarCategoriaSchema = z
-  .object({
+  .strictObject({
     nome: nomeCategoriaSchema,
-  })
-  .strict("A requisição contém campos não permitidos.");
+  }, { error: (issue) => issue.code === "unrecognized_keys" ? "A requisição contém campos não permitidos." : undefined });
 
 export const atualizarCategoriaSchema = z
-  .object({
+  .strictObject({
     nome: nomeCategoriaSchema,
-  })
-  .strict("A requisição contém campos não permitidos.");
+  }, { error: (issue) => issue.code === "unrecognized_keys" ? "A requisição contém campos não permitidos." : undefined });
 
 const ativaSchema = z.enum(["true", "false"]).transform((value) => value === "true");
 
 export const listarCategoriasSchema = z
-  .object({
+  .strictObject({
     ativa: ativaSchema.optional(),
-  })
-  .strict("A consulta contém parâmetros não permitidos.");
+  }, { error: (issue) => issue.code === "unrecognized_keys" ? "A consulta contém parâmetros não permitidos." : undefined });
 
 export type CriarCategoriaInput = z.infer<typeof criarCategoriaSchema>;
 export type AtualizarCategoriaInput = z.infer<typeof atualizarCategoriaSchema>;

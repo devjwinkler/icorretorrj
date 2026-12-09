@@ -23,7 +23,7 @@ loadAdminEnv();
 const { adminPrisma } = await import("../lib/admin-prisma.js");
 
 function getValidationMessage(
-  schema: z.ZodType<string, z.ZodTypeDef, string>,
+  schema: z.ZodType<string, string>,
   value: string,
 ): true | string {
   const result = schema.safeParse(value);

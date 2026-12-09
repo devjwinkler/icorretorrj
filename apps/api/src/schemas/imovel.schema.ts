@@ -95,8 +95,7 @@ function validarEntradaPorFinalidade(
 
 /** Dados aceitos para criar um imóvel. Slug e campos de auditoria são internos. */
 export const criarImovelSchema = z
-  .object(camposImovelSchema)
-  .strict("A requisição contém campos não permitidos.")
+  .strictObject(camposImovelSchema, { error: (issue) => issue.code === "unrecognized_keys" ? "A requisição contém campos não permitidos." : undefined })
   .superRefine(({ precoTotal, finalidade, entrada }, context) => {
     adicionarErrosFinanceiros(precoTotal, entrada, context);
     validarEntradaPorFinalidade(finalidade, entrada, context);
@@ -107,12 +106,11 @@ export const criarImovelSchema = z
  * com finalidade e valores financeiros persistidos antes de gravar no banco.
  */
 export const atualizarImovelSchema = z
-  .object({
+  .strictObject({
     ...camposImovelSchema,
     entrada: valorMonetarioSchema.nullable().optional(),
-  })
+  }, { error: (issue) => issue.code === "unrecognized_keys" ? "A requisição contém campos não permitidos." : undefined })
   .partial()
-  .strict("A requisição contém campos não permitidos.")
   .refine((data) => Object.keys(data).length > 0, "Informe ao menos um campo para atualização.")
   .superRefine(({ precoTotal, finalidade, entrada }, context) => {
     if (precoTotal !== undefined) {
@@ -127,7 +125,7 @@ const publicadoSchema = z.enum(["true", "false"]).transform((value) => value ===
 
 /** Parâmetros de consulta da listagem administrativa de imóveis. */
 export const listarImoveisSchema = z
-  .object({
+  .strictObject({
     pagina: paginaSchema,
     limite: limiteSchema,
     titulo: textoOpcional(180),
@@ -138,8 +136,7 @@ export const listarImoveisSchema = z
     estado: estadoSchema.optional(),
     bairro: textoOpcional(100),
     quartos: z.coerce.number().int().min(0).max(100).optional(),
-  })
-  .strict("A consulta contém parâmetros não permitidos.");
+  }, { error: (issue) => issue.code === "unrecognized_keys" ? "A consulta contém parâmetros não permitidos." : undefined });
 
 /** Parâmetros públicos de listagem; publicação é aplicada pelo serviço. */
 export const listarImoveisPublicosSchema = listarImoveisSchema.omit({
