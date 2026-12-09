@@ -2,18 +2,39 @@ import { getApiBaseUrl } from "./api-url";
 import { getCsrfToken, handleUnauthorizedResponse, MissingCsrfTokenError } from "./auth-api";
 
 export interface DadosPlano {
+  impressao: Pick<CamposImpressao, "titulo" | "expressao" | "imobiliaria" | "valorExtenso"> & {
+    ultimoValorExtenso?: string;
+  };
   comprador: string;
-  imovelId: string;
+  cpf: string;
+  rua: string;
+  numero: string;
+  complemento: string;
+  bairro: string;
+  cidade: string;
+  uf: string;
   valorTotal: string;
   valorMensal: string;
   primeiroVencimento: string;
 }
 
-export interface Plano extends Omit<DadosPlano, "imovelId"> {
+export interface ResumoPlano {
   id: string;
-  imovelId: string | null;
-  tituloImovel: string;
-  enderecoImovel: string;
+  comprador: string;
+  valorTotal: string;
+  cidade: string | null;
+  uf: string | null;
+  tituloImovel: string | null;
+}
+
+export interface Plano extends ResumoPlano {
+  cpf: string | null;
+  rua: string | null;
+  numero: string | null;
+  complemento: string | null;
+  bairro: string | null;
+  enderecoImovel: string | null;
+  nomeArquivoPdf: string;
 }
 
 export interface Parcela {
@@ -23,15 +44,6 @@ export interface Parcela {
   valor: string;
   paga: boolean;
   status: "aberta" | "vencida" | "paga";
-}
-
-interface ImovelOpcao {
-  id: string;
-  titulo: string;
-  logradouro: string | null;
-  numero: string | null;
-  cidade: string;
-  estado: string;
 }
 
 async function requisitar<T>(caminho: string, metodo = "GET", dados?: unknown): Promise<T> {
@@ -50,12 +62,41 @@ async function requisitar<T>(caminho: string, metodo = "GET", dados?: unknown): 
     const erro = await resposta.json().catch(() => null);
     throw new Error(erro?.message || "Não foi possível concluir a operação.");
   }
+  if (resposta.status === 204) return undefined as T;
   return resposta.json();
 }
 
-export const listarPlanos = () => requisitar<{ planos: Plano[] }>("");
-export const listarImoveis = () => requisitar<{ imoveis: ImovelOpcao[] }>("/imoveis");
+export const listarPlanos = () => requisitar<{ planos: ResumoPlano[] }>("");
 export const criarPlano = (dados: DadosPlano) => requisitar<{ plano: Plano }>("", "POST", dados);
 export const buscarPlano = (id: string) => requisitar<{ plano: Plano & { parcelas: Parcela[] } }>(`/${id}`);
 export const alterarPagamento = (id: string, parcelaId: string, paga: boolean) =>
   requisitar<{ parcela: Parcela }>(`/${id}/parcelas/${parcelaId}`, "PATCH", { paga });
+
+export const salvarNomeArquivo = (id: string, nomeArquivoPdf: string) =>
+  requisitar<{ nomeArquivoPdf: string }>(`/${id}/arquivo-pdf`, "PATCH", { nomeArquivoPdf });
+export const excluirPlano = (id: string) => requisitar<void>(`/${id}`, "DELETE");
+
+export interface CamposImpressao {
+  expressao: string;
+  valorExtenso: string;
+  nomeArquivoPdf: string;
+  titulo: string;
+  imobiliaria: string;
+  comprador: string;
+  cpf: string;
+  endereco: string;
+  cidade: string;
+  numero: number;
+  valor: string;
+  vencimento: string;
+}
+
+export interface ImpressaoParcela {
+  campos: CamposImpressao;
+  status: Parcela["status"];
+}
+
+export const buscarImpressao = (plano: string, parcela: string) =>
+  requisitar<ImpressaoParcela>(`/${plano}/parcelas/${parcela}/impressao`);
+export const salvarImpressao = (plano: string, parcela: string, campos: CamposImpressao) =>
+  requisitar<ImpressaoParcela>(`/${plano}/parcelas/${parcela}/impressao`, "PUT", campos);

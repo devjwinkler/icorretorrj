@@ -1,6 +1,7 @@
 import { Prisma, type Parcela } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
-import type { DadosPlano } from "../schemas/plano-parcelas.schema.js";
+import { buscarDadosImobiliaria } from "./dados-imobiliaria.service.js";
+import { impressaoParcelaSchema, type ImpressaoParcela, type DadosPlano } from "../schemas/plano-parcelas.schema.js";
 
 export class CronogramaInvalido extends Error {}
 
@@ -29,38 +30,60 @@ export function listarImoveisParaPlano() {
 }
 
 export function listarPlanos() {
-  return prisma.planoParcelas.findMany({ orderBy: [{ criadoEm: "desc" }, { id: "asc" }] });
+  return prisma.planoParcelas.findMany({
+    select: { id: true, comprador: true, tituloImovel: true, cidade: true, uf: true, valorTotal: true },
+    orderBy: [{ criadoEm: "desc" }, { id: "asc" }],
+  });
 }
 
-export async function criarPlano(dados: DadosPlano) {
+export function criarPlano({ impressao, ...dados }: DadosPlano) {
   const parcelas = calcularParcelas(dados);
-  return prisma.$transaction(async (tx) => {
-    const imovel = await tx.imovel.findUniqueOrThrow({ where: { id: dados.imovelId } });
-    const endereco = [imovel.logradouro, imovel.numero, imovel.complemento, imovel.bairro,
-      imovel.cidade, imovel.estado, imovel.cep].filter(Boolean).join(", ");
-    return tx.planoParcelas.create({
-      data: {
-        ...dados, primeiroVencimento: parcelas[0].vencimento,
-        tituloImovel: imovel.titulo, enderecoImovel: endereco,
-        parcelas: { createMany: { data: parcelas } },
-      },
-    });
+  const endereco = [dados.rua, dados.numero, dados.complemento, dados.bairro, dados.cidade, dados.uf]
+    .filter(Boolean).join(", ");
+  const linhas = parcelas.map((parcela) => {
+    const valorExtenso = parcela.valor.equals(parcelas[0].valor)
+      ? impressao.valorExtenso : impressao.ultimoValorExtenso;
+    if (!valorExtenso) throw new CronogramaInvalido("Informe o valor por extenso da última parcela.");
+    const ajustesImpressao: ImpressaoParcela = {
+      titulo: impressao.titulo, expressao: impressao.expressao, imobiliaria: impressao.imobiliaria,
+      nomeArquivoPdf: `Parcela ${String(parcela.numero).padStart(2, "0")}`,
+      comprador: dados.comprador, cpf: dados.cpf, endereco, cidade: dados.cidade,
+      numero: parcela.numero, valor: parcela.valor.toFixed(2), valorExtenso,
+      vencimento: parcela.vencimento.toISOString().slice(0, 10),
+    };
+    return { ...parcela, ajustesImpressao };
   });
+  return prisma.planoParcelas.create({
+    data: {
+      ...dados, primeiroVencimento: parcelas[0].vencimento,
+      parcelas: { createMany: { data: linhas } },
+    },
+  });
+}
+
+export function atualizarNomeArquivo(id: string, nomeArquivoPdf: string) {
+  return prisma.planoParcelas.update({
+    where: { id }, data: { nomeArquivoPdf }, select: { nomeArquivoPdf: true },
+  });
+}
+
+export function excluirPlano(id: string) {
+  return prisma.planoParcelas.delete({ where: { id }, select: { id: true } });
 }
 
 const calendario = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
 });
 
-export function apresentarParcela(parcela: Parcela, hoje: string) {
+export function apresentarParcela(parcela: Omit<Parcela, "ajustesImpressao">, hoje: string) {
   const vencimento = parcela.vencimento.toISOString().slice(0, 10);
   const status = parcela.paga ? "paga" : vencimento < hoje ? "vencida" : "aberta";
-  return { ...parcela, vencimento, status };
+  return { id: parcela.id, planoId: parcela.planoId, numero: parcela.numero, valor: parcela.valor, paga: parcela.paga, vencimento, status };
 }
 
 export async function buscarPlano(id: string) {
   const plano = await prisma.planoParcelas.findUniqueOrThrow({
-    where: { id }, include: { parcelas: { orderBy: { numero: "asc" } } },
+    where: { id }, include: { parcelas: { omit: { ajustesImpressao: true }, orderBy: { numero: "asc" } } },
   });
   const hoje = calendario.format(new Date());
   return { ...plano, parcelas: plano.parcelas.map((parcela) => apresentarParcela(parcela, hoje)) };
@@ -69,4 +92,32 @@ export async function buscarPlano(id: string) {
 export async function alterarPagamento(planoId: string, id: string, paga: boolean) {
   const parcela = await prisma.parcela.update({ where: { id, planoId }, data: { paga } });
   return apresentarParcela(parcela, calendario.format(new Date()));
+}
+
+export async function buscarImpressao(planoId: string, id: string) {
+  const parcela = await prisma.parcela.findUniqueOrThrow({ where: { id, planoId }, include: { plano: true } });
+  const status = apresentarParcela(parcela, calendario.format(new Date())).status;
+  if (parcela.ajustesImpressao) {
+    return { campos: impressaoParcelaSchema.parse(parcela.ajustesImpressao), status };
+  }
+
+  const { plano } = parcela;
+  const imobiliaria = await buscarDadosImobiliaria();
+  const endereco = plano.rua
+    ? [plano.rua, plano.numero, plano.complemento, plano.bairro, plano.cidade, plano.uf].filter(Boolean).join(", ")
+    : plano.enderecoImovel ?? "";
+  const sufixo = ` - parcela ${parcela.numero}`;
+  const campos: ImpressaoParcela = {
+    nomeArquivoPdf: plano.nomeArquivoPdf.replace(/\.pdf$/i, "").slice(0, 120 - sufixo.length) + sufixo,
+    titulo: "TITULO", expressao: "nota promissória", valorExtenso: "",
+    imobiliaria: imobiliaria.nome, comprador: plano.comprador, cpf: plano.cpf ?? "",
+    endereco, cidade: plano.cidade ?? imobiliaria.cidade, numero: parcela.numero,
+    valor: parcela.valor.toFixed(2), vencimento: parcela.vencimento.toISOString().slice(0, 10),
+  };
+  return { campos, status };
+}
+
+export async function salvarImpressao(planoId: string, id: string, campos: ImpressaoParcela) {
+  const parcela = await prisma.parcela.update({ where: { id, planoId }, data: { ajustesImpressao: campos } });
+  return { campos, status: apresentarParcela(parcela, calendario.format(new Date())).status };
 }

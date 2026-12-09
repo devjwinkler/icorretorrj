@@ -1,0 +1,42 @@
+.previa-parcela {
+  margin: auto; padding: 1.25rem; width: min(74rem, 96vw); max-height: 94dvh;
+  overflow: auto; background: var(--color-surface); color: var(--color-foreground);
+  border-radius: 1rem; border: 1px solid var(--color-border);
+}
+.previa-parcela::backdrop { background: rgb(15 23 42 / .55); }
+.grade-previa { display: grid; align-items: start; gap: 1.25rem; }
+.grade-previa form { font-size: .875rem; }
+.grade-previa input { display: block; width: 100%; padding: .45rem .65rem; border: 1px solid var(--color-border); border-radius: .5rem; }
+.papel-parcela {
+  container-type: inline-size; width: 100%; background: white; color: black;
+  box-shadow: 0 0 0 1px #d3d8dc;
+}
+.folha-parcela {
+  box-sizing: border-box; min-height: 141.42cqw; padding: 7.7cqw 10cqw 6cqw;
+  font: 700 1.96cqw/1.43 Arial, sans-serif; overflow-wrap: anywhere;
+  display: grid; align-content: start; align-items: start;
+  grid-template-rows: minmax(7.65cqw, auto) minmax(7.92cqw, auto) minmax(16.62cqw, auto)
+    minmax(14.85cqw, auto) minmax(11.5cqw, auto) minmax(6.95cqw, auto) minmax(20.8cqw, auto) auto;
+}
+.folha-parcela h1, .folha-parcela h1 input {
+  color: black; text-align: center; text-decoration: underline; font: inherit;
+}
+.folha-parcela h1 { font-size: 1.5em; line-height: 1.2; font-weight: 700; }
+.folha-parcela h1 input { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; }
+.folha-parcela em { color: black; font-style: normal; }
+.folha-parcela .linha-nome {
+  border-top: .75pt solid black; padding-top: .62em; text-align: center; color: black;
+}
+.folha-parcela .data-parcela, .folha-parcela .local-parcela { color: black; }
+.folha-parcela .local-parcela { text-align: center; }
+.impressao-parcela { display: none; }
+@media (min-width: 800px) { .grade-previa { grid-template-columns: minmax(15rem, 1fr) 2fr; } }
+@page parcelaIndividual { size: A4 portrait; margin: 0; }
+@media print {
+  body:has(> .impressao-parcela) > :not(.impressao-parcela),
+  body:has(> .impressao-parcela) dialog { display: none !important; }
+  body:has(> .impressao-parcela) dialog::backdrop { display: none; }
+  .impressao-parcela { display: block; page: parcelaIndividual; }
+  .impressao-parcela .papel-parcela { box-shadow: none; print-color-adjust: exact; }
+  .impressao-parcela .folha-parcela { min-height: 0; }
+}

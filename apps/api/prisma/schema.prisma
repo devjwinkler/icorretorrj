@@ -264,8 +264,16 @@ model PlanoParcelas {
   comprador          String    @db.VarChar(160)
   imovelId           String?   @map("imovel_id") @db.Uuid
   imovel             Imovel?   @relation(fields: [imovelId], references: [id], onDelete: SetNull)
-  tituloImovel        String    @map("titulo_imovel") @db.VarChar(180)
-  enderecoImovel      String    @map("endereco_imovel")
+  tituloImovel       String?   @map("titulo_imovel") @db.VarChar(180)
+  enderecoImovel     String?   @map("endereco_imovel")
+  cpf                String?   @db.VarChar(11)
+  rua                String?   @db.VarChar(180)
+  numero             String?   @db.VarChar(20)
+  complemento        String?   @db.VarChar(100)
+  bairro             String?   @db.VarChar(100)
+  cidade             String?   @db.VarChar(100)
+  uf                 String?   @db.Char(2)
+  nomeArquivoPdf     String    @default("Relatório administrativo de parcelas") @map("nome_arquivo_pdf") @db.VarChar(120)
   valorTotal         Decimal   @map("valor_total") @db.Decimal(14, 2)
   valorMensal        Decimal   @map("valor_mensal") @db.Decimal(14, 2)
   primeiroVencimento DateTime  @map("primeiro_vencimento") @db.Date
@@ -284,6 +292,7 @@ model Parcela {
   vencimento DateTime     @db.Date
   valor      Decimal      @db.Decimal(14, 2)
   paga       Boolean      @default(false)
+  ajustesImpressao Json?   @map("ajustes_impressao")
 
   @@unique([planoId, numero])
   @@map("parcelas")
