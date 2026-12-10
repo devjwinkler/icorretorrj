@@ -7,7 +7,7 @@ export const origemSchema = z.enum(["SITE","INDICACAO","PRESENCIAL","WHATSAPP","
 const texto = (max: number) => z.string().trim().min(1).max(max);
 const cpf = z.string().regex(/^\d{11}$/);
 export const clienteSchema = z.strictObject({
-  nome: texto(160), whatsapp: z.string().regex(/^[1-9]\d{7,14}$/),
+  nome: texto(160), whatsapp: z.string().trim().max(40).regex(/^[+\d\s().-]+$/).transform(v=>{const d=v.replace(/\D/g,"");return d.startsWith("00")?d.slice(2):!v.startsWith("+")&&/^\d{10,11}$/.test(d)?"55"+d:d;}).pipe(z.string().regex(/^[1-9]\d{7,14}$/)),
   cpf: cpf.nullable().optional(), email: z.email().max(255).nullable().optional(),
 });
 export const clientePatchSchema = clienteSchema.partial();

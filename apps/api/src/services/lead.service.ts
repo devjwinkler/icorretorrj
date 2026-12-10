@@ -69,7 +69,7 @@ async function registrarContato(chaveIdempotencia: string, slug?: string) {
         where: { slug, publicado: true },
         select: {
           id: true, titulo: true, slug: true, finalidade: true, precoTotal: true,
-          cidade: true, estado: true, categoria: { select: { nome: true } },
+          cidade: true, bairro: true, estado: true, categoria: { select: { nome: true } },
         },
       });
       if (slug !== undefined && !imovel) throw new ImovelNaoEncontradoError();
@@ -84,7 +84,7 @@ async function registrarContato(chaveIdempotencia: string, slug?: string) {
         data: {
           chaveIdempotencia, ...destino, responsavelId: destino.corretorId, linkWhatsapp, imovelId: imovel?.id,
           imovelIdSnapshot: imovel?.id, tituloImovel: imovel?.titulo, slugImovel: imovel?.slug,
-          categoriaImovel: imovel?.categoria.nome, cidadeImovel: imovel?.cidade,
+          categoriaImovel: imovel?.categoria.nome, cidadeImovel: imovel?.cidade, bairroImovel: imovel?.bairro,
           estadoImovel: imovel?.estado, precoImovel: imovel?.precoTotal, finalidadeImovel: imovel?.finalidade,
         },
       });

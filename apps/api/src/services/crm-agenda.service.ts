@@ -46,7 +46,7 @@ export async function excluirLembrete(id:string){
 }
 export async function indicadores(p:z.infer<typeof periodoSchema>){
  const criadoEm={gte:new Date(p.inicio),lt:new Date(p.fim)};
- const [etapas,confirmados,fechados,visitas,corretores,origens,finalidades,imoveis]=await prisma.$transaction([
+ const [etapas,confirmados,fechados,visitas,corretores,origens,finalidades,imoveis,bairros]=await prisma.$transaction([
   prisma.lead.groupBy({by:["etapa"],where:{criadoEm},_count:{_all:true}}),
   prisma.lead.count({where:{criadoEm,atendimentoIniciadoEm:{not:null}}}),
   prisma.lead.aggregate({where:{criadoEm,etapa:"FECHADO",fechadoEm:{not:null},valorNegociado:{not:null}},_count:{_all:true},_sum:{valorNegociado:true,comissao:true}}),
@@ -55,7 +55,8 @@ export async function indicadores(p:z.infer<typeof periodoSchema>){
   prisma.lead.groupBy({by:["origem"],where:{criadoEm},_count:{_all:true}}),
   prisma.lead.groupBy({by:["finalidadeImovel"],where:{criadoEm},_count:{_all:true}}),
   prisma.lead.groupBy({by:["imovelIdSnapshot","tituloImovel"],where:{criadoEm,imovelIdSnapshot:{not:null}},_count:{_all:true},orderBy:{_count:{imovelIdSnapshot:"desc"}},take:10}),
+  prisma.lead.groupBy({by:["bairroImovel"],where:{criadoEm,bairroImovel:{not:null}},_count:{_all:true}}),
  ]);
  const total=etapas.reduce((n,e)=>n+e._count._all,0);
- return {total,etapas,confirmados,fechados:fechados._count._all,valorNegociado:fechados._sum.valorNegociado,comissao:fechados._sum.comissao,visitas,corretores,origens,finalidades,imoveis,conversao:total?fechados._count._all/total*100:0};
+ return {total,etapas,confirmados,fechados:fechados._count._all,valorNegociado:fechados._sum.valorNegociado,comissao:fechados._sum.comissao,visitas,corretores,origens,finalidades,imoveis,bairros,conversao:total?fechados._count._all/total*100:0};
 }

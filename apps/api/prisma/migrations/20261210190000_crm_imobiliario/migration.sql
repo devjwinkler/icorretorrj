@@ -20,6 +20,7 @@ ALTER TABLE "leads"
   ALTER COLUMN "nome_destino" DROP NOT NULL,
   ALTER COLUMN "whatsapp_destino" DROP NOT NULL,
   ALTER COLUMN "link_whatsapp" DROP NOT NULL,
+  ADD COLUMN "bairro_imovel" VARCHAR(100),
   ADD COLUMN "cliente_id" UUID REFERENCES "clientes"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   ADD COLUMN "responsavel_id" UUID REFERENCES "corretores"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   ADD COLUMN "origem" "CrmOrigem" NOT NULL DEFAULT 'SITE',
@@ -34,11 +35,12 @@ ALTER TABLE "leads"
 UPDATE "leads" SET "responsavel_id" = "corretor_id",
   "etapa" = CASE "status" WHEN 'ENCAMINHADO' THEN 'NOVO_LEAD'::"CrmEtapa"
   WHEN 'EM_ATENDIMENTO' THEN 'EM_ATENDIMENTO'::"CrmEtapa"
-  WHEN 'CONCLUIDO' THEN 'FECHADO'::"CrmEtapa"
+  WHEN 'CONCLUIDO' THEN 'EM_ATENDIMENTO'::"CrmEtapa"
   WHEN 'NAO_CONVERTIDO' THEN 'PERDIDO'::"CrmEtapa" END;
+UPDATE "leads" l SET "bairro_imovel" = i."bairro" FROM "imoveis" i WHERE l."imovel_id" = i."id";
 ALTER TABLE "leads" ADD CONSTRAINT "leads_crm_captacao_check" CHECK (
-  ("chave_idempotencia" IS NOT NULL AND "tipo_destino" IS NOT NULL AND "nome_destino" IS NOT NULL AND "whatsapp_destino" IS NOT NULL AND "link_whatsapp" IS NOT NULL)
-  OR ("chave_idempotencia" IS NULL AND "tipo_destino" IS NULL AND "nome_destino" IS NULL AND "whatsapp_destino" IS NULL AND "link_whatsapp" IS NULL AND "corretor_id" IS NULL AND "cliente_id" IS NOT NULL)
+  ("origem" = 'SITE' AND "chave_idempotencia" IS NOT NULL AND "tipo_destino" IS NOT NULL AND "nome_destino" IS NOT NULL AND "whatsapp_destino" IS NOT NULL AND "link_whatsapp" IS NOT NULL)
+  OR ("origem" <> 'SITE' AND "chave_idempotencia" IS NULL AND "tipo_destino" IS NULL AND "nome_destino" IS NULL AND "whatsapp_destino" IS NULL AND "link_whatsapp" IS NULL AND "corretor_id" IS NULL AND "cliente_id" IS NOT NULL)
 );
 CREATE INDEX "leads_cliente_id_idx" ON "leads" ("cliente_id");
 CREATE INDEX "leads_responsavel_id_etapa_idx" ON "leads" ("responsavel_id", "etapa");

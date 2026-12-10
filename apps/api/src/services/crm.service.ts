@@ -46,10 +46,10 @@ export async function detalheLead(id:string) {
 }
 async function snapshot(tx:Tx,id:string|null|undefined) {
   if(id===undefined) return {};
-  if(id===null) return {imovelId:null,imovelIdSnapshot:null,tituloImovel:null,slugImovel:null,categoriaImovel:null,cidadeImovel:null,estadoImovel:null,precoImovel:null,finalidadeImovel:null};
+  if(id===null) return {imovelId:null,imovelIdSnapshot:null,tituloImovel:null,slugImovel:null,categoriaImovel:null,cidadeImovel:null,bairroImovel:null,estadoImovel:null,precoImovel:null,finalidadeImovel:null};
   const i=await tx.imovel.findUnique({where:{id},include:{categoria:true}});
   if(!i) throw notFound();
-  return {imovelId:id,imovelIdSnapshot:id,tituloImovel:i.titulo,slugImovel:i.slug,categoriaImovel:i.categoria.nome,cidadeImovel:i.cidade,estadoImovel:i.estado,precoImovel:i.precoTotal,finalidadeImovel:i.finalidade};
+  return {imovelId:id,imovelIdSnapshot:id,tituloImovel:i.titulo,slugImovel:i.slug,categoriaImovel:i.categoria.nome,cidadeImovel:i.cidade,bairroImovel:i.bairro,estadoImovel:i.estado,precoImovel:i.precoTotal,finalidadeImovel:i.finalidade};
 }
 async function validarVinculos(tx:Tx,d:{clienteId?:string|null,responsavelId?:string|null}) {
   if(d.clienteId && !await tx.cliente.findUnique({where:{id:d.clienteId}})) throw notFound();
