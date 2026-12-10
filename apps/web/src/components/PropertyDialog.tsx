@@ -13,8 +13,15 @@ import {
   type PropertyPurpose,
 } from "../data/properties.mock";
 import { MissingCsrfTokenError } from "../services/auth-api";
+import {
+  decimalToCents,
+  formatCep,
+  formatCurrency,
+  normalizeCurrency,
+} from "../utils/formatters";
 import type { CategoriaApi } from "../services/imovel-api";
 import Icon from "./Icon";
+import { MaskedInput } from "./MaskedInput";
 import PropertyPhoto from "./PropertyPhoto";
 
 export type PropertyDialogState =
@@ -55,14 +62,6 @@ const secondaryButtonClass =
 
 const inputClass =
   "min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15";
-
-function formatCurrency(amount: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
 
 function purposeLabel(purpose: PropertyPurpose) {
   return purpose === "VENDA" ? "À venda" : "Para aluguel";
@@ -162,9 +161,9 @@ function PropertyEditor({
   const [purpose, setPurpose] = useState<PropertyPurpose>(
     property?.purpose ?? "VENDA",
   );
-  const [price, setPrice] = useState(property ? String(property.price) : "");
+  const [price, setPrice] = useState(property?.price ?? "");
   const [entry, setEntry] = useState(
-    property?.entry === undefined ? "" : String(property.entry),
+    property?.entry ?? "",
   );
   const [street, setStreet] = useState(property?.street ?? "");
   const [number, setNumber] = useState(property?.number ?? "");
@@ -253,8 +252,10 @@ function PropertyEditor({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const parsedPrice = Number(price);
-    const parsedEntry = entry.trim() === "" ? undefined : Number(entry);
+    const parsedPrice = normalizeCurrency(price);
+    const priceCents = decimalToCents(price);
+    const parsedEntry = entry.trim() === "" ? undefined : normalizeCurrency(entry);
+    const entryCents = entry.trim() === "" ? undefined : decimalToCents(entry);
     const parsedArea = area.trim() === "" ? undefined : Number(area);
     const parsedBedrooms =
       bedrooms.trim() === "" ? undefined : Number(bedrooms);
@@ -263,15 +264,23 @@ function PropertyEditor({
     const parsedParkingSpaces =
       parkingSpaces.trim() === "" ? undefined : Number(parkingSpaces);
 
-    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+    if (
+      parsedPrice === null ||
+      priceCents === null ||
+      priceCents <= 0n ||
+      parsedPrice.split(".")[0].length > 12
+    ) {
       showFormError("Informe um preço maior que zero.");
       return;
     }
     if (
       parsedEntry !== undefined &&
-      (!Number.isFinite(parsedEntry) ||
-        parsedEntry < 0 ||
-        parsedEntry > parsedPrice)
+      (parsedEntry === null ||
+        entryCents === null ||
+        entryCents === undefined ||
+        entryCents < 0n ||
+        entryCents > priceCents ||
+        parsedEntry.split(".")[0].length > 12)
     ) {
       showFormError("Informe uma entrada válida, não superior ao preço.");
       return;
@@ -301,7 +310,7 @@ function PropertyEditor({
       category,
       purpose,
       price: parsedPrice,
-      ...(purpose === "VENDA" && parsedEntry !== undefined
+      ...(purpose === "VENDA" && parsedEntry !== undefined && parsedEntry !== null
         ? { entry: parsedEntry }
         : {}),
       street: street.trim(),
@@ -489,13 +498,13 @@ function PropertyEditor({
             <span className="text-sm font-medium text-foreground">
               {purpose === "VENDA" ? "Preço de venda (R$)" : "Aluguel mensal (R$)"}
             </span>
-            <input
+            <MaskedInput
               required
-              type="number"
+              kind="currency"
               min="0.01"
               step="0.01"
               value={price}
-              onChange={(event) => setPrice(event.target.value)}
+              onValueChange={setPrice}
               className={inputClass}
             />
           </label>
@@ -505,12 +514,12 @@ function PropertyEditor({
               <span className="text-sm font-medium text-foreground">
                 Entrada (opcional)
               </span>
-              <input
-                type="number"
+              <MaskedInput
+                kind="currency"
                 min="0"
                 step="0.01"
                 value={entry}
-                onChange={(event) => setEntry(event.target.value)}
+                onValueChange={setEntry}
                 className={inputClass}
                 placeholder="Deixe vazio se não houver"
               />
@@ -572,9 +581,10 @@ function PropertyEditor({
             </label>
             <label className="space-y-1.5">
               <span className="text-sm font-medium text-foreground">CEP (opcional)</span>
-              <input
+              <MaskedInput
+                kind="cep"
                 value={postalCode}
-                onChange={(event) => setPostalCode(event.target.value)}
+                onValueChange={setPostalCode}
                 className={inputClass}
               />
             </label>
@@ -933,7 +943,7 @@ export default function PropertyDialog({
                 <div>
                   <dt className="text-xs text-muted-foreground">CEP</dt>
                   <dd className="mt-1 text-sm font-medium text-foreground">
-                    {property.postalCode}
+                    {formatCep(property.postalCode)}
                   </dd>
                 </div>
               )}

@@ -6,6 +6,12 @@ import {
   salvarDadosImobiliariaApi,
   type DadosImobiliariaApi,
 } from "../services/configuracao-api";
+import { MaskedInput } from "./MaskedInput";
+import {
+  normalizeCep,
+  normalizePhone,
+  type InputMaskKind,
+} from "../utils/formatters";
 
 type FieldName = keyof DadosImobiliariaApi;
 type FieldErrors = Partial<Record<FieldName, string>>;
@@ -33,10 +39,10 @@ function normalizarFormulario(
 ): DadosImobiliariaApi {
   return {
     nome: form.nome.trim(),
-    telefone: form.telefone.trim(),
-    whatsapp: form.whatsapp.trim(),
+    telefone: normalizePhone(form.telefone),
+    whatsapp: normalizePhone(form.whatsapp),
     email: form.email.trim(),
-    cep: form.cep.trim(),
+    cep: normalizeCep(form.cep),
     rua: form.rua.trim(),
     numero: form.numero.trim(),
     complemento: form.complemento.trim(),
@@ -85,6 +91,7 @@ function SettingsField({
   maxLength,
   pattern,
   inputMode,
+  mask,
   placeholder,
   hint,
   className = "",
@@ -102,6 +109,7 @@ function SettingsField({
   maxLength?: number;
   pattern?: string;
   inputMode?: "numeric" | "text" | "tel" | "email";
+  mask?: InputMaskKind;
   placeholder?: string;
   hint?: string;
   className?: string;
@@ -119,32 +127,61 @@ function SettingsField({
         {label}
         {required && <span className="ml-1 text-error-strong">*</span>}
       </label>
-      <input
-        id={`company-${name}`}
-        name={name}
-        type={type}
-        value={value}
-        required={required}
-        autoComplete={autoComplete}
-        maxLength={maxLength}
-        pattern={pattern}
-        inputMode={inputMode}
-        placeholder={placeholder}
-        onChange={(event) => onChange(name, event.target.value)}
-        onInvalid={(event) => {
-          const message = event.currentTarget.validity.valueMissing
-            ? `Informe ${label.toLocaleLowerCase("pt-BR")}.`
-            : invalidMessage ?? "Confira o valor informado.";
-          onInvalid(name, message);
-        }}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? errorId : hint ? hintId : undefined}
-        className={`${fieldClassName} ${
-          error
-            ? "border-error focus:border-error focus:ring-error/15"
-            : "border-border focus:border-primary focus:ring-primary/15"
-        }`}
-      />
+      {mask ? (
+        <MaskedInput
+          id={`company-${name}`}
+          name={name}
+          kind={mask}
+          value={value}
+          required={required}
+          autoComplete={autoComplete}
+          maxLength={maxLength}
+          pattern={pattern}
+          inputMode={inputMode}
+          placeholder={placeholder}
+          onValueChange={(nextValue) => onChange(name, nextValue)}
+          onInvalid={(event) => {
+            const message = event.currentTarget.validity.valueMissing
+              ? `Informe ${label.toLocaleLowerCase("pt-BR")}.`
+              : invalidMessage ?? "Confira o valor informado.";
+            onInvalid(name, message);
+          }}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : hint ? hintId : undefined}
+          className={`${fieldClassName} ${
+            error
+              ? "border-error focus:border-error focus:ring-error/15"
+              : "border-border focus:border-primary focus:ring-primary/15"
+          }`}
+        />
+      ) : (
+        <input
+          id={`company-${name}`}
+          name={name}
+          type={type}
+          value={value}
+          required={required}
+          autoComplete={autoComplete}
+          maxLength={maxLength}
+          pattern={pattern}
+          inputMode={inputMode}
+          placeholder={placeholder}
+          onChange={(event) => onChange(name, event.target.value)}
+          onInvalid={(event) => {
+            const message = event.currentTarget.validity.valueMissing
+              ? `Informe ${label.toLocaleLowerCase("pt-BR")}.`
+              : invalidMessage ?? "Confira o valor informado.";
+            onInvalid(name, message);
+          }}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : hint ? hintId : undefined}
+          className={`${fieldClassName} ${
+            error
+              ? "border-error focus:border-error focus:ring-error/15"
+              : "border-border focus:border-primary focus:ring-primary/15"
+          }`}
+        />
+      )}
       {error ? (
         <p id={errorId} className="mt-1.5 text-xs text-error-strong">
           {error}
@@ -376,6 +413,7 @@ export default function CompanySettingsPage() {
                 error={fieldErrors.whatsapp}
                 required
                 type="tel"
+                mask="phone"
                 autoComplete="tel"
                 placeholder="Ex.: (11) 99999-8888"
               />
@@ -387,6 +425,7 @@ export default function CompanySettingsPage() {
                 onInvalid={setFieldError}
                 error={fieldErrors.telefone}
                 type="tel"
+                mask="phone"
                 autoComplete="tel"
                 placeholder="Ex.: (11) 3333-4444"
               />
@@ -436,6 +475,7 @@ export default function CompanySettingsPage() {
                 onInvalid={setFieldError}
                 error={fieldErrors.cep}
                 maxLength={9}
+                mask="cep"
                 pattern="[0-9]{5}-?[0-9]{3}"
                 inputMode="numeric"
                 placeholder="00000-000"

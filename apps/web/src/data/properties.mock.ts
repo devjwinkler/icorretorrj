@@ -20,8 +20,8 @@ export interface PropertyListing {
   category: PropertyCategory;
   categoryId?: string;
   purpose: PropertyPurpose;
-  price: number;
-  entry?: number;
+  price: string;
+  entry?: string;
   street: string;
   number: string;
   complement?: string;
@@ -44,8 +44,8 @@ export interface PropertyFormValues {
   description: string;
   category: PropertyCategory;
   purpose: PropertyPurpose;
-  price: number;
-  entry?: number;
+  price: string;
+  entry?: string;
   street: string;
   number: string;
   complement?: string;
@@ -102,8 +102,8 @@ export const propertiesMock = [
       "Residência ampla com jardim integrado, acabamentos naturais e ambientes iluminados.",
     category: "Casa",
     purpose: "VENDA",
-    price: 1890000,
-    entry: 250000,
+    price: "1890000.00",
+    entry: "250000.00",
     street: "Rua Groenlândia",
     number: "542",
     complement: "Casa 3",
@@ -128,7 +128,7 @@ export const propertiesMock = [
       "Planta funcional, varanda generosa e fácil acesso a serviços e transporte.",
     category: "Apartamento",
     purpose: "VENDA",
-    price: 945000,
+    price: "945000.00",
     street: "Rua Domingos de Morais",
     number: "1870",
     neighborhood: "Vila Mariana",
@@ -152,7 +152,7 @@ export const propertiesMock = [
       "Apartamento prático em localização central, próximo a serviços e transporte.",
     category: "Apartamento",
     purpose: "ALUGUEL",
-    price: 2600,
+    price: "2600.00",
     street: "Alameda Dr. Muricy",
     number: "820",
     neighborhood: "Centro",
@@ -176,7 +176,7 @@ export const propertiesMock = [
       "Terreno amplo em bairro residencial, com fácil acesso às principais vias.",
     category: "Terreno",
     purpose: "VENDA",
-    price: 420000,
+    price: "420000.00",
     street: "Rua das Azaleias",
     number: "s/n",
     neighborhood: "Parque das Flores",
@@ -197,7 +197,7 @@ export const propertiesMock = [
       "Espaço comercial próximo à Praça da Savassi, com estrutura para diferentes atividades.",
     category: "Comercial",
     purpose: "ALUGUEL",
-    price: 2800,
+    price: "2800.00",
     street: "Avenida do Contorno",
     number: "6600",
     complement: "Conjunto 804",
@@ -219,7 +219,7 @@ export const propertiesMock = [
       "Casa térrea com ambientes bem distribuídos em uma região residencial tranquila.",
     category: "Casa",
     purpose: "VENDA",
-    price: 735000,
+    price: "735000.00",
     street: "Rua Itapeti",
     number: "94",
     neighborhood: "Jardim América",

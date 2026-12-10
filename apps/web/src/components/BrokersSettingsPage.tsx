@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { listarCorretoresApi, salvarCorretorApi, type CorretorApi } from "../services/corretores-api";
+import { MaskedInput } from "./MaskedInput";
+import { formatPhone, normalizePhone } from "../utils/formatters";
 
 const inputClass = "h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-4 focus:ring-primary/15";
 
@@ -25,7 +27,7 @@ export default function BrokersSettingsPage() {
     event.preventDefault();
     setError(""); setSuccess(""); setSaving(true);
     try {
-      await salvarCorretorApi({ nome: nome.trim(), whatsapp: whatsapp.trim() }, editing?.id, editing?.ativo ?? true);
+      await salvarCorretorApi({ nome: nome.trim(), whatsapp: normalizePhone(whatsapp) }, editing?.id, editing?.ativo ?? true);
       setNome(""); setWhatsapp(""); setEditing(null); setSuccess("Corretor salvo."); await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Não foi possível salvar o corretor."); }
     finally { setSaving(false); }
@@ -59,12 +61,11 @@ export default function BrokersSettingsPage() {
         </label>
         <label className="block text-sm font-medium">
           WhatsApp
-          <input
+          <MaskedInput
             className={`${inputClass} mt-1.5`}
-            type="tel"
-            inputMode="tel"
+            kind="phone"
             value={whatsapp}
-            onChange={(event) => setWhatsapp(event.target.value)}
+            onValueChange={setWhatsapp}
             required
             maxLength={24}
             placeholder="Ex.: +55 (21) 99999-9999"
@@ -105,7 +106,7 @@ export default function BrokersSettingsPage() {
       </div>
     </form>
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}{success && <p role="status" className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">{success}</p>}
-    <div className="overflow-hidden rounded-2xl border border-border bg-surface"><div className="border-b border-border px-5 py-4"><h2 className="font-semibold">Equipe de atendimento</h2></div>{loading ? <p className="p-5 text-sm text-muted-foreground">Carregando…</p> : corretores.length === 0 ? <p className="p-5 text-sm text-muted-foreground">Nenhum corretor cadastrado. Enquanto isso, os contatos usam o WhatsApp institucional.</p> : <ul className="divide-y divide-border">{corretores.map((corretor) => <li key={corretor.id} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium">{corretor.nome} <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${corretor.ativo ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-600"}`}>{corretor.ativo ? "Ativo no rodízio" : "Inativo"}</span></p><p className="mt-1 text-sm text-muted-foreground">+{corretor.whatsapp} · {corretor.leads ?? 0} contatos</p></div><div className="flex gap-2"><button type="button" onClick={() => edit(corretor)} className="rounded-lg border border-border px-3 py-2 text-sm">Editar</button><button type="button" onClick={() => void toggle(corretor)} className="rounded-lg border border-border px-3 py-2 text-sm">{corretor.ativo ? "Desativar" : "Ativar"}</button></div></li>)}</ul>}</div>
+    <div className="overflow-hidden rounded-2xl border border-border bg-surface"><div className="border-b border-border px-5 py-4"><h2 className="font-semibold">Equipe de atendimento</h2></div>{loading ? <p className="p-5 text-sm text-muted-foreground">Carregando…</p> : corretores.length === 0 ? <p className="p-5 text-sm text-muted-foreground">Nenhum corretor cadastrado. Enquanto isso, os contatos usam o WhatsApp institucional.</p> : <ul className="divide-y divide-border">{corretores.map((corretor) => <li key={corretor.id} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium">{corretor.nome} <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${corretor.ativo ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-600"}`}>{corretor.ativo ? "Ativo no rodízio" : "Inativo"}</span></p><p className="mt-1 text-sm text-muted-foreground">{formatPhone(corretor.whatsapp)} · {corretor.leads ?? 0} contatos</p></div><div className="flex gap-2"><button type="button" onClick={() => edit(corretor)} className="rounded-lg border border-border px-3 py-2 text-sm">Editar</button><button type="button" onClick={() => void toggle(corretor)} className="rounded-lg border border-border px-3 py-2 text-sm">{corretor.ativo ? "Desativar" : "Ativar"}</button></div></li>)}</ul>}</div>
     <p className="text-xs leading-5 text-muted-foreground">Quando não houver corretor ativo, os botões direcionam para o WhatsApp institucional cadastrado em “Dados da imobiliária”.</p>
   </section>;
 }

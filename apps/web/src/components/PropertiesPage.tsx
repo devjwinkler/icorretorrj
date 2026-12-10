@@ -20,6 +20,11 @@ import {
   type ImovelListagemApi,
   type OpcoesFiltrosImoveisApi,
 } from "../services/imovel-api";
+import {
+  formatCurrency,
+  normalizeCep,
+  normalizeCurrency,
+} from "../utils/formatters";
 import Icon from "./Icon";
 import PropertyPhotoView from "./PropertyPhoto";
 import PropertyDialog, { type PropertyDialogState } from "./PropertyDialog";
@@ -71,14 +76,6 @@ function formatLocation(property: PropertyListing) {
   return [address, region].filter(Boolean).join(" · ");
 }
 
-function formatCurrency(amount: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
 function formatarDecimal(value: number): string {
   return value.toFixed(2);
 }
@@ -100,8 +97,8 @@ function mapearImovelListagem(imovel: ImovelListagemApi): PropertyListing {
     category: imovel.categoria.nome,
     categoryId: imovel.categoria.id,
     purpose: imovel.finalidade,
-    price: Number(imovel.precoTotal),
-    ...(imovel.entrada === null ? {} : { entry: Number(imovel.entrada) }),
+    price: imovel.precoTotal,
+    ...(imovel.entrada === null ? {} : { entry: imovel.entrada }),
     street: imovel.logradouro ?? "",
     number: imovel.numero ?? "",
     ...(imovel.complemento ? { complement: imovel.complemento } : {}),
@@ -129,8 +126,8 @@ function mapearImovelDetalhe(imovel: ImovelCriadoApi): PropertyListing {
     category: imovel.categoria.nome,
     categoryId: imovel.categoria.id,
     purpose: imovel.finalidade,
-    price: Number(imovel.precoTotal),
-    ...(imovel.entrada === null ? {} : { entry: Number(imovel.entrada) }),
+    price: imovel.precoTotal,
+    ...(imovel.entrada === null ? {} : { entry: imovel.entrada }),
     street: imovel.logradouro ?? "",
     number: imovel.numero ?? "",
     ...(imovel.complemento ? { complement: imovel.complemento } : {}),
@@ -441,11 +438,11 @@ export default function PropertiesPage({
         descricao: values.description,
         categoriaId,
         finalidade: values.purpose,
-        precoTotal: formatarDecimal(values.price),
+        precoTotal: normalizeCurrency(values.price) ?? values.price,
         ...(values.purpose === "VENDA" && values.entry !== undefined
-          ? { entrada: formatarDecimal(values.entry) }
+          ? { entrada: normalizeCurrency(values.entry) ?? values.entry }
           : {}),
-        cep: values.postalCode || null,
+        cep: values.postalCode ? normalizeCep(values.postalCode) : null,
         logradouro: values.street || null,
         numero: values.number || null,
         complemento: values.complement || null,
@@ -495,11 +492,11 @@ export default function PropertiesPage({
         descricao: values.description,
         ...(categoriaId ? { categoriaId } : {}),
         finalidade: values.purpose,
-        precoTotal: formatarDecimal(values.price),
+        precoTotal: normalizeCurrency(values.price) ?? values.price,
         ...(values.purpose === "VENDA" && values.entry !== undefined
-          ? { entrada: formatarDecimal(values.entry) }
+          ? { entrada: normalizeCurrency(values.entry) ?? values.entry }
           : { entrada: null }),
-        cep: values.postalCode || null,
+        cep: values.postalCode ? normalizeCep(values.postalCode) : null,
         logradouro: values.street || null,
         numero: values.number || null,
         complemento: values.complement || null,

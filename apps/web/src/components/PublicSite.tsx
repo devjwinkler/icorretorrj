@@ -24,6 +24,7 @@ import {
 } from "../services/logotipo-api";
 import { ApiConfigurationError } from "../services/api-url";
 import { buscarEnderecoImobiliariaPublicoApi, type EnderecoImobiliariaPublicoApi } from "../services/configuracao-api";
+import { formatCep, formatCurrency } from "../utils/formatters";
 import ContactBrokerButton from "./ContactBrokerButton";
 
 const CATALOG_PAGE_SIZE = 12;
@@ -390,7 +391,7 @@ function PublicHome({
         endereco.complemento,
         endereco.bairro,
         [endereco.cidade, endereco.estado].filter(Boolean).join(" - "),
-        endereco.cep,
+        formatCep(endereco.cep),
       ].filter(Boolean).join(" · ")
     : "";
 
@@ -1036,14 +1037,6 @@ function PublicCatalog({
       </main>
     </>
   );
-}
-
-function formatCurrency(value: string): string {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    maximumFractionDigits: 0,
-  }).format(Number(value));
 }
 
 function formatArea(value: string): string {
