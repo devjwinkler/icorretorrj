@@ -39,3 +39,5 @@ crmRoutes.post("/lembretes",requireCsrfToken,run(async(req,res)=>{res.status(201
 crmRoutes.patch("/lembretes/:id",requireCsrfToken,run(async(req,res)=>{res.json({lembrete:await agenda.editarLembrete(s.idSchema.parse(req.params.id),agenda.lembretePatchSchema.parse(req.body))});}));
 crmRoutes.delete("/lembretes/:id",requireCsrfToken,run(async(req,res)=>{await agenda.excluirLembrete(s.idSchema.parse(req.params.id));res.status(204).end();}));
 crmRoutes.get("/indicadores",run(async(req,res)=>{res.json(await agenda.indicadores(agenda.periodoSchema.parse(req.query)));}));
+
+crmRoutes.get("/lembretes/pendentes",run(async(_req,res)=>{res.json({total:await agenda.contarLembretesPendentes()});}));

@@ -60,3 +60,5 @@ export async function indicadores(p:z.infer<typeof periodoSchema>){
  const total=etapas.reduce((n,e)=>n+e._count._all,0);
  return {total,etapas,confirmados,fechados:fechados._count._all,valorNegociado:fechados._sum.valorNegociado,comissao:fechados._sum.comissao,visitas,corretores,origens,finalidades,imoveis,bairros,conversao:total?fechados._count._all/total*100:0};
 }
+
+export async function contarLembretesPendentes(){return prisma.leadLembrete.count({where:{concluidoEm:null}});}
