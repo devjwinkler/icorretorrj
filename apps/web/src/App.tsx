@@ -37,6 +37,7 @@ import {
   aplicarIdentidadeVisual,
   restaurarIdentidadeVisualPadrao,
 } from "./services/identidade-visual-theme";
+import { formatPercentage } from "./utils/formatters";
 import PublicSite from "./components/PublicSite";
 import { useBrowserRouter } from "./services/browser-router";
 
@@ -77,8 +78,8 @@ function mapearImovelDoDashboard(imovel: ImovelListagemApi): PropertyListing {
     category: imovel.categoria.nome,
     categoryId: imovel.categoria.id,
     purpose: imovel.finalidade,
-    price: Number(imovel.precoTotal),
-    ...(imovel.entrada === null ? {} : { entry: Number(imovel.entrada) }),
+    price: imovel.precoTotal,
+    ...(imovel.entrada === null ? {} : { entry: imovel.entrada }),
     street: imovel.logradouro ?? "",
     number: imovel.numero ?? "",
     ...(imovel.complemento ? { complement: imovel.complemento } : {}),
@@ -556,8 +557,8 @@ function AdminPanel({
                                 <span className="text-sm font-semibold text-slate-900">
                                   {item.value}
                                 </span>
-                                <span className="w-10 text-right text-xs text-slate-400">
-                                  {item.percentage}%
+                                <span className="w-14 text-right text-xs text-slate-400">
+                                  {formatPercentage(String(item.percentage))}
                                 </span>
                               </div>
                             </div>

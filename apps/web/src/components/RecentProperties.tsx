@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { PropertyListing } from "../data/properties.mock";
+import { formatCurrency } from "../utils/formatters";
 import Icon from "./Icon";
 import PropertyPhoto from "./PropertyPhoto";
 
@@ -21,12 +22,7 @@ interface RecentPropertiesProps {
 const filters: PropertyPurposeFilter[] = ["Todos", "Venda", "Aluguel"];
 
 function formatPrice(property: PropertyListing) {
-  const formatted = new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    maximumFractionDigits: 0,
-  }).format(property.price);
-
+  const formatted = formatCurrency(property.price);
   return property.purpose === "ALUGUEL" ? `${formatted}/mês` : formatted;
 }
 
@@ -210,11 +206,7 @@ export default function RecentProperties({
                   {property.purpose === "VENDA" && property.entry !== undefined && (
                     <p className="mt-1 text-xs text-slate-500">
                       Entrada:{" "}
-                      {new Intl.NumberFormat("pt-BR", {
-                        style: "currency",
-                        currency: "BRL",
-                        maximumFractionDigits: 0,
-                      }).format(property.entry)}
+                      {formatCurrency(property.entry)}
                     </p>
                   )}
                 </div>

@@ -1,12 +1,23 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import * as api from "../services/aluguel-api";
+import { MaskedInput } from "./MaskedInput";
+import {
+  formatCpf,
+  formatCurrency,
+  formatPhone,
+  normalizeCpf,
+  normalizePhone,
+  normalizeCurrency,
+  normalizePercentage,
+  type InputMaskKind,
+} from "../utils/formatters";
 import "./controle-alugueis.css";
 
 const painel = "rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6";
 const campo = "mt-1 block w-full min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-foreground";
 const botao = "rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-surface-muted disabled:opacity-50";
 const primario = "rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-50";
-const moeda = (v: string) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const moeda = formatCurrency;
 const data = (v: string) => v.slice(0, 10).split("-").reverse().join("/");
 const hoje = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const mensagem = (e: unknown) => e instanceof Error ? e.message : "Não foi possível concluir a operação.";
@@ -14,8 +25,21 @@ const valor = (f: FormData, nome: string) => String(f.get(nome) ?? "").trim();
 const endereco = (c: api.Mensalidade["contrato"] | api.Contrato) => [c.rua, c.numero, c.complemento, c.bairro, c.cidade, c.uf].filter(Boolean).join(", ");
 type Acao = (fn: () => Promise<unknown>, concluir?: () => void) => Promise<void>;
 
-function Campo({ label, name, type = "text", defaultValue, required = true, ...props }: { label: string; name: string; type?: string; defaultValue?: string | number; required?: boolean; min?: string; max?: string; step?: string; maxLength?: number }) {
-  return <label className="min-w-0 text-sm font-medium">{label}<input name={name} type={type} required={required} defaultValue={defaultValue} className={campo} {...props} /></label>;
+function Campo({ label, name, type = "text", defaultValue, required = true, mask, ...props }: {
+  label: string;
+  name: string;
+  type?: string;
+  defaultValue?: string | number;
+  required?: boolean;
+  min?: string;
+  max?: string;
+  step?: string;
+  maxLength?: number;
+  mask?: InputMaskKind;
+}) {
+  return <label className="min-w-0 text-sm font-medium">{label}{mask
+    ? <MaskedInput name={name} kind={mask} required={required} defaultValue={String(defaultValue ?? "")} className={campo} {...props}/>
+    : <input name={name} type={type} required={required} defaultValue={defaultValue} className={campo} {...props}/>}</label>;
 }
 function Escolha({ label, name, defaultValue, children }: { label: string; name: string; defaultValue?: string; children: ReactNode }) {
   return <label className="min-w-0 text-sm font-medium">{label}<select name={name} required defaultValue={defaultValue} className={campo}>{children}</select></label>;
@@ -24,23 +48,32 @@ function botoes(salvando: boolean, cancelar: () => void, texto = "Salvar") {
   return <div className="mt-5 flex flex-wrap gap-2"><button className={primario} disabled={salvando}>{salvando ? "Salvando..." : texto}</button><button type="button" className={botao} disabled={salvando} onClick={cancelar}>Cancelar</button></div>;
 }
 function CamposFinanceiros({ c }: { c?: api.Condicoes }) {
+  const [tipoTaxaLocacao, setTipoTaxaLocacao] = useState<api.Taxa>(c?.tipoTaxaLocacao ?? "PERCENTUAL");
+  const [tipoTaxaAdministracao, setTipoTaxaAdministracao] = useState<api.Taxa>(c?.tipoTaxaAdministracao ?? "PERCENTUAL");
   return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-    <Campo label="Valor mensal do aluguel (R$)" name="valorAluguel" type="number" min="0.01" step="0.01" defaultValue={c?.valorAluguel}/>
-    <Escolha label="Tipo de taxa de locação" name="tipoTaxaLocacao" defaultValue={c?.tipoTaxaLocacao ?? "PERCENTUAL"}><option value="PERCENTUAL">Percentual (%)</option><option value="FIXA">Valor fixo (R$)</option></Escolha>
-    <Campo label="Taxa de locação (somente 1º mês)" name="taxaLocacao" type="number" min="0" step="0.01" defaultValue={c?.taxaLocacao ?? "100"}/>
-    <Escolha label="Tipo de taxa de administração" name="tipoTaxaAdministracao" defaultValue={c?.tipoTaxaAdministracao ?? "PERCENTUAL"}><option value="PERCENTUAL">Percentual (%)</option><option value="FIXA">Valor fixo (R$)</option></Escolha>
-    <Campo label="Taxa de administração (demais meses)" name="taxaAdministracao" type="number" min="0" step="0.01" defaultValue={c?.taxaAdministracao}/>
-    <Campo label="Multa por atraso (%)" name="multaPercentual" type="number" min="0" max="100" step="0.01" defaultValue={c?.multaPercentual ?? "10"}/>
+    <Campo label="Valor mensal do aluguel (R$)" name="valorAluguel" mask="currency" min="0.01" step="0.01" defaultValue={c?.valorAluguel}/>
+    <label className="min-w-0 text-sm font-medium">Tipo de taxa de locação<select name="tipoTaxaLocacao" value={tipoTaxaLocacao} onChange={(event) => setTipoTaxaLocacao(event.target.value as api.Taxa)} required className={campo}><option value="PERCENTUAL">Percentual (%)</option><option value="FIXA">Valor fixo (R$)</option></select></label>
+    <Campo label="Taxa de locação (somente 1º mês)" name="taxaLocacao" mask={tipoTaxaLocacao === "PERCENTUAL" ? "percentage" : "currency"} min="0" step="0.01" defaultValue={c?.taxaLocacao ?? "100"}/>
+    <label className="min-w-0 text-sm font-medium">Tipo de taxa de administração<select name="tipoTaxaAdministracao" value={tipoTaxaAdministracao} onChange={(event) => setTipoTaxaAdministracao(event.target.value as api.Taxa)} required className={campo}><option value="PERCENTUAL">Percentual (%)</option><option value="FIXA">Valor fixo (R$)</option></select></label>
+    <Campo label="Taxa de administração (demais meses)" name="taxaAdministracao" mask={tipoTaxaAdministracao === "PERCENTUAL" ? "percentage" : "currency"} min="0" step="0.01" defaultValue={c?.taxaAdministracao}/>
+    <Campo label="Multa por atraso (%)" name="multaPercentual" mask="percentage" min="0" max="100" step="0.01" defaultValue={c?.multaPercentual ?? "10"}/>
     <Campo label="Dias de tolerância" name="toleranciaDias" type="number" min="0" max="365" step="1" defaultValue={c?.toleranciaDias ?? 5}/>
     <Escolha label="Contagem de tolerância" name="tipoTolerancia" defaultValue={c?.tipoTolerancia ?? "UTEIS"}><option value="UTEIS">Dias úteis</option><option value="CORRIDOS">Dias corridos</option></Escolha>
-    <Campo label="Parte da multa da imobiliária (%)" name="multaImobiliariaPercentual" type="number" min="0" max="100" step="0.01" defaultValue={c?.multaImobiliariaPercentual ?? "0"}/>
+    <Campo label="Parte da multa da imobiliária (%)" name="multaImobiliariaPercentual" mask="percentage" min="0" max="100" step="0.01" defaultValue={c?.multaImobiliariaPercentual ?? "0"}/>
   </div>;
 }
 function lerCondicoes(f: FormData): api.Condicoes {
-  return { valorAluguel: valor(f, "valorAluguel"), tipoTaxaLocacao: valor(f, "tipoTaxaLocacao") as api.Taxa, taxaLocacao: valor(f, "taxaLocacao"),
-    tipoTaxaAdministracao: valor(f, "tipoTaxaAdministracao") as api.Taxa, taxaAdministracao: valor(f, "taxaAdministracao"),
-    multaPercentual: valor(f, "multaPercentual"), toleranciaDias: Number(valor(f, "toleranciaDias")),
-    tipoTolerancia: valor(f, "tipoTolerancia") as api.Condicoes["tipoTolerancia"], multaImobiliariaPercentual: valor(f, "multaImobiliariaPercentual") };
+  const tipoTaxaLocacao = valor(f, "tipoTaxaLocacao") as api.Taxa;
+  const tipoTaxaAdministracao = valor(f, "tipoTaxaAdministracao") as api.Taxa;
+  const percentualLocacao = tipoTaxaLocacao === "PERCENTUAL";
+  const percentualAdministracao = tipoTaxaAdministracao === "PERCENTUAL";
+  return { valorAluguel: normalizeCurrency(valor(f, "valorAluguel")) ?? valor(f, "valorAluguel"),
+    tipoTaxaLocacao, taxaLocacao: (percentualLocacao ? normalizePercentage : normalizeCurrency)(valor(f, "taxaLocacao")) ?? valor(f, "taxaLocacao"),
+    tipoTaxaAdministracao, taxaAdministracao: (percentualAdministracao ? normalizePercentage : normalizeCurrency)(valor(f, "taxaAdministracao")) ?? valor(f, "taxaAdministracao"),
+    multaPercentual: normalizePercentage(valor(f, "multaPercentual")) ?? valor(f, "multaPercentual"),
+    toleranciaDias: Number(valor(f, "toleranciaDias")),
+    tipoTolerancia: valor(f, "tipoTolerancia") as api.Condicoes["tipoTolerancia"],
+    multaImobiliariaPercentual: normalizePercentage(valor(f, "multaImobiliariaPercentual")) ?? valor(f, "multaImobiliariaPercentual") };
 }
 function Calendario({ feriados = [] }: { feriados?: string[] }) {
   return <label className="mt-3 block text-sm font-medium">Feriados aplicáveis ao contrato (opcional)
@@ -51,9 +84,9 @@ function Calendario({ feriados = [] }: { feriados?: string[] }) {
 const lerFeriados = (f: FormData) => valor(f, "feriados").split(/[\s,;]+/).filter(Boolean);
 
 function FormPessoa({ pessoa, tipo, acao, salvando, fechar }: { pessoa?: api.Pessoa; tipo: api.TipoPessoa; acao: Acao; salvando: boolean; fechar: () => void }) {
-  return <form className={painel} onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); void acao(() => api.salvarPessoa(tipo, { nome: valor(f,"nome"), cpf: valor(f,"cpf"), whatsapp: valor(f,"whatsapp"), email: valor(f,"email") || null }, pessoa?.id), fechar); }}>
+  return <form className={painel} onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); void acao(() => api.salvarPessoa(tipo, { nome: valor(f,"nome"), cpf: normalizeCpf(valor(f,"cpf")), whatsapp: normalizePhone(valor(f,"whatsapp")), email: valor(f,"email") || null }, pessoa?.id), fechar); }}>
     <h2 className="mb-4 font-semibold">{pessoa ? "Editar cadastro" : tipo === "proprietarios" ? "Novo proprietário" : "Novo inquilino"}</h2>
-    <fieldset disabled={salvando} className="grid gap-3 sm:grid-cols-2"><Campo label="Nome completo" name="nome" maxLength={160} defaultValue={pessoa?.nome}/><Campo label="CPF" name="cpf" maxLength={14} defaultValue={pessoa?.cpf}/><Campo label="WhatsApp" name="whatsapp" type="tel" maxLength={30} defaultValue={pessoa?.whatsapp}/><Campo label="E-mail (opcional)" name="email" type="email" required={false} maxLength={255} defaultValue={pessoa?.email ?? ""}/></fieldset>
+    <fieldset disabled={salvando} className="grid gap-3 sm:grid-cols-2"><Campo label="Nome completo" name="nome" maxLength={160} defaultValue={pessoa?.nome}/><Campo label="CPF" name="cpf" mask="cpf" maxLength={14} defaultValue={pessoa?.cpf}/><Campo label="WhatsApp" name="whatsapp" type="tel" mask="phone" maxLength={30} defaultValue={pessoa?.whatsapp}/><Campo label="E-mail (opcional)" name="email" type="email" required={false} maxLength={255} defaultValue={pessoa?.email ?? ""}/></fieldset>
     {botoes(salvando, fechar)}
   </form>;
 }
@@ -69,8 +102,8 @@ function FormContrato({ proprietarios, inquilinos, acao, salvando, fechar }: { p
     <h2 className="mb-4 text-lg font-semibold">Novo contrato de aluguel</h2>
     <fieldset disabled={salvando}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Escolha name="proprietarioId" label="Proprietário"><option value="">Selecione</option>{proprietarios.map(p => <option key={p.id} value={p.id}>{p.nome} · {p.cpf}</option>)}</Escolha>
-        <Escolha name="inquilinoId" label="Inquilino"><option value="">Selecione</option>{inquilinos.map(p => <option key={p.id} value={p.id}>{p.nome} · {p.cpf}</option>)}</Escolha>
+        <Escolha name="proprietarioId" label="Proprietário"><option value="">Selecione</option>{proprietarios.map(p => <option key={p.id} value={p.id}>{p.nome} · {formatCpf(p.cpf)}</option>)}</Escolha>
+        <Escolha name="inquilinoId" label="Inquilino"><option value="">Selecione</option>{inquilinos.map(p => <option key={p.id} value={p.id}>{p.nome} · {formatCpf(p.cpf)}</option>)}</Escolha>
       </div>
       <h3 className="mt-5 mb-3 font-semibold">Endereço do imóvel</h3>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -138,7 +171,7 @@ export default function ControleAlugueisPage() {
     {aba === "proprietarios" || aba === "inquilinos" ? <>
       <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">{aba === "proprietarios" ? "Proprietários" : "Inquilinos"}</h2><button className={primario} disabled={salvando || carregando} onClick={() => setEdicao({tipo:"pessoa"})}>Novo cadastro</button></div>
       {edicao?.tipo === "pessoa" && <FormPessoa key={edicao.pessoa?.id ?? "novo"} pessoa={edicao.pessoa} tipo={aba} acao={acao} salvando={salvando} fechar={fechar}/>}
-      {!carregando && <div className={painel}>{(aba==="proprietarios"?proprietarios:inquilinos).length === 0 ? <p>Nenhum cadastro.</p> : (aba==="proprietarios"?proprietarios:inquilinos).map(p => <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3 last:border-0"><div><p className="font-semibold">{p.nome}</p><p className="text-sm text-muted-foreground">CPF: {p.cpf} · {p.whatsapp}</p></div><button className={botao} disabled={salvando} onClick={() => setEdicao({tipo:"pessoa",pessoa:p})}>Editar</button></div>)}</div>}
+      {!carregando && <div className={painel}>{(aba==="proprietarios"?proprietarios:inquilinos).length === 0 ? <p>Nenhum cadastro.</p> : (aba==="proprietarios"?proprietarios:inquilinos).map(p => <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3 last:border-0"><div><p className="font-semibold">{p.nome}</p><p className="text-sm text-muted-foreground">CPF: {formatCpf(p.cpf)} · {formatPhone(p.whatsapp)}</p></div><button className={botao} disabled={salvando} onClick={() => setEdicao({tipo:"pessoa",pessoa:p})}>Editar</button></div>)}</div>}
     </> : aba === "contratos" ? <>
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Contratos cadastrados</h2><button className={primario} disabled={salvando || carregando || !proprietarios.length || !inquilinos.length} onClick={() => setEdicao({tipo:"contrato"})}>Novo contrato</button></div>
       {!carregando && (!proprietarios.length || !inquilinos.length) && <p className="text-sm">Cadastre pelo menos um proprietário e um inquilino antes de criar o contrato.</p>}
@@ -161,9 +194,9 @@ export default function ControleAlugueisPage() {
     </> : <>
       <div className={painel}><div className="grid gap-3 sm:grid-cols-2"><label className="text-sm font-medium">Mês de vencimento<input type="month" value={mes} className={campo} disabled={salvando} onChange={e=>{if(e.target.value){setMes(e.target.value);setPagina(1);fechar();}}}/></label><label className="text-sm font-medium">Contrato<select className={campo} value={filtro} disabled={salvando} onChange={e=>{setFiltro(e.target.value);setPagina(1);fechar();}}><option value="">Todos os contratos</option>{contratos.map(c=><option key={c.id} value={c.id}>{c.inquilino.nome} · {c.rua}, {c.numero}</option>)}</select></label></div></div>
       {!carregando && resumo && <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{([["Em aberto (sem multa)",resumo.emAberto],["Recebido",resumo.recebido],["Receita da imobiliária",resumo.receita],["Repasse pendente",resumo.repassePendente]]).map(([t,v])=><div key={t} className={painel}><p className="text-xs text-muted-foreground">{t}</p><p className="mt-2 break-words text-lg font-semibold sm:text-xl">{moeda(v)}</p></div>)}</div>}
-      {edicao && "mensalidade" in edicao && <form className={painel} key={edicao.tipo+edicao.mensalidade.id} onSubmit={e=>{e.preventDefault();const f = new FormData(e.currentTarget);const m=edicao.mensalidade; if(edicao.tipo==="pagamento"){const multa=valor(f,"multa");void acao(()=>api.pagamento(m.id,{dataPagamento:valor(f,"data"),...(multa!==""?{multaCobrada:multa}:{})}),fechar);}else void acao(()=>api.repasse(m.id,valor(f,"data")),fechar);}}>
+      {edicao && "mensalidade" in edicao && <form className={painel} key={edicao.tipo+edicao.mensalidade.id} onSubmit={e=>{e.preventDefault();const f = new FormData(e.currentTarget);const m=edicao.mensalidade; if(edicao.tipo==="pagamento"){const multa=valor(f,"multa");const multaNormalizada=normalizeCurrency(multa);void acao(()=>api.pagamento(m.id,{dataPagamento:valor(f,"data"),...(multa!==""?{multaCobrada:multaNormalizada ?? multa}:{})}),fechar);}else void acao(()=>api.repasse(m.id,valor(f,"data")),fechar);}}>
         <h3 className="mb-3 font-semibold">{edicao.tipo==="pagamento"?"Registrar pagamento":"Registrar repasse"} · {edicao.mensalidade.contrato.inquilino.nome}</h3>
-        <fieldset disabled={salvando} className="grid gap-3 sm:grid-cols-2"><Campo label={edicao.tipo==="pagamento"?"Data efetiva do pagamento":"Data efetiva do repasse"} name="data" type="date" max={hoje()} defaultValue={hoje()}/>{edicao.tipo==="pagamento"&&<Campo label="Multa cobrada (opcional, R$)" name="multa" type="number" min="0" step="0.01" required={false}/>}</fieldset>
+        <fieldset disabled={salvando} className="grid gap-3 sm:grid-cols-2"><Campo label={edicao.tipo==="pagamento"?"Data efetiva do pagamento":"Data efetiva do repasse"} name="data" type="date" max={hoje()} defaultValue={hoje()}/>{edicao.tipo==="pagamento"&&<Campo label="Multa cobrada (opcional, R$)" name="multa" mask="currency" min="0" step="0.01" required={false}/>}</fieldset>
         <p className="mt-2 text-sm text-muted-foreground">{edicao.tipo==="pagamento" ? "Deixe a multa em branco para calcular pela data efetiva. Informe 0 para isentar ou valor menor para conceder desconto." : "Valor a repassar: "+moeda(edicao.mensalidade.repasse)}</p>{botoes(salvando,fechar,"Confirmar registro")}
       </form>}
       {!carregando && financeiro && <div className={painel}><h2 className="mb-3 font-semibold">Mensalidades do mês</h2>{!financeiro.registros.length ? <p className="text-sm">Nenhuma mensalidade para este período.</p> : financeiro.registros.map(m=><article key={m.id} className="grid gap-3 border-b border-border py-4 last:border-0 lg:grid-cols-[1.2fr_1fr_auto]">

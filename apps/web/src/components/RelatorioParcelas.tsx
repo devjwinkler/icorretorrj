@@ -1,13 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { buscarImpressao, salvarImpressao, type CamposImpressao, type ImpressaoParcela, type Parcela, type Plano } from "../services/plano-parcelas-api";
+import { MaskedInput } from "./MaskedInput";
+import {
+  formatCpf,
+  formatCurrency,
+  normalizeCpf,
+  normalizeCurrency,
+} from "../utils/formatters";
 import "./relatorio-parcelas.css";
 
-export const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 export const rotulos = { aberta: "Em aberto", vencida: "Vencida", paga: "Paga" };
 
 export function formatarCpf(cpf: string | null) {
-  return cpf?.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4") || "Não informado";
+  return cpf ? formatCpf(cpf) : "Não informado";
 }
 
 export function enderecoPlano(plano: Plano) {
@@ -34,8 +40,8 @@ export function Folha({ campos, editarTitulo, bloqueado, formId }: {
   const imobiliaria = campos.imobiliaria || "NOME DA IMOBILIARIA";
   return <div className="papel-parcela"><article className="folha-parcela">
     <h1>{editarTitulo ? <input form={formId} aria-label="Título dentro do PDF" required maxLength={120}
-      value={campos.titulo} disabled={bloqueado} onChange={(e) => editarTitulo(e.target.value)} /> : campos.titulo}</h1>
-    <p>Aos dias {numeroDia} do mês de <em>{mes}</em> de <em>{ano}</em>, paguei por esta <em>{campos.titulo}</em> a quantia de R$<em>{Number(campos.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</em>({campos.valorExtenso || "VALOR POR EXTENSO"}) à <em>{imobiliaria}</em>.</p>
+      value={campos.expressao} disabled={bloqueado} onChange={(e) => editarTitulo(e.target.value)} /> : campos.expressao}</h1>
+    <p>Aos dias {numeroDia} do mês de <em>{mes}</em> de <em>{ano}</em>, paguei por esta <em>{campos.titulo}</em> a quantia de <em>{formatCurrency(campos.valor)}</em> ({campos.valorExtenso || "VALOR POR EXTENSO"}) à <em>{imobiliaria}</em>.</p>
     <p>Nome do Emitente: <em>{campos.comprador}</em>, inscrita no CPF nº <em>{formatarCpf(campos.cpf)}</em></p>
     <p className="linha-nome">{campos.comprador}</p>
     <p>Esta {campos.expressao} destina-se a parcela <em>{campos.numero || "—"}º</em> do imóvel situado à <em>{campos.endereco || "Endereço não informado"}</em>.</p>
@@ -60,7 +66,12 @@ export default function RelatorioParcelas({ planoId, parcela, fechar }: {
     const modal = dialogo.current!;
     modal.showModal();
     let ativo = true;
-    buscarImpressao(planoId, parcela.id).then((resultado) => { if (ativo) setDados(resultado); })
+    buscarImpressao(planoId, parcela.id)
+      .then((resultado) => {
+        if (!ativo) return;
+        const expressao = resultado.campos.expressao || resultado.campos.titulo;
+        setDados({ ...resultado, campos: { ...resultado.campos, expressao } });
+      })
       .catch((falha: Error) => { if (ativo) setErro(falha.message); });
     return () => { ativo = false; modal.close(); };
   }, [planoId, parcela.id]);
@@ -80,7 +91,7 @@ export default function RelatorioParcelas({ planoId, parcela, fechar }: {
   }, [imprimir, dados]);
 
   function alterar<K extends keyof CamposImpressao>(campo: K, valor: CamposImpressao[K]) {
-    setDados((anterior) => anterior && ({ ...anterior, campos: { ...anterior.campos, [campo]: valor } }));
+    setDados((anterior) => anterior && ({ ...anterior, campos: { ...anterior.campos, [campo]: valor, ...(campo === "expressao" && { titulo: String(valor) }) } }));
     setEditado(true);
     setAviso("");
   }
@@ -93,10 +104,19 @@ export default function RelatorioParcelas({ planoId, parcela, fechar }: {
       setImprimir(true);
       return;
     }
+    const valor = normalizeCurrency(dados.campos.valor);
+    if (!valor || valor === null) {
+      setErro("Informe um valor válido para a parcela.");
+      return;
+    }
     setSalvando(true);
     setErro("");
     try {
-      const salvo = await salvarImpressao(planoId, parcela.id, dados.campos);
+      const salvo = await salvarImpressao(planoId, parcela.id, {
+        ...dados.campos,
+        cpf: normalizeCpf(dados.campos.cpf),
+        valor,
+      });
       setDados(salvo);
       setEditado(false);
       setAviso("Ajustes salvos para esta parcela.");
@@ -123,14 +143,19 @@ export default function RelatorioParcelas({ planoId, parcela, fechar }: {
               ["imobiliaria", "Imobiliária", 180], ["comprador", "Comprador", 160],
               ["cpf", "CPF", 14], ["endereco", "Endereço", 650], ["cidade", "Cidade", 100],
             ] as const).map(([chave, rotulo, limite]) => <label key={chave}>{rotulo}
-              <input value={dados.campos[chave]} maxLength={limite}
-                required={chave === "comprador"}
-                onChange={(e) => alterar(chave, e.target.value)} />
+              {chave === "cpf" ? (
+                <MaskedInput kind="cpf" value={dados.campos.cpf} maxLength={limite}
+                  onValueChange={(value) => alterar("cpf", normalizeCpf(value))} />
+              ) : (
+                <input value={dados.campos[chave]} maxLength={limite}
+                  required={chave === "comprador"}
+                  onChange={(e) => alterar(chave, e.target.value)} />
+              )}
             </label>)}
             <label>Número da parcela<input type="number" min="1" max="999999" required
               value={dados.campos.numero || ""} onChange={(e) => alterar("numero", Number(e.target.value))} /></label>
-            <label>Valor da parcela (R$)<input type="number" required min="0.01" max="999999999999.99" step="0.01"
-              value={dados.campos.valor} onChange={(e) => alterar("valor", e.target.value)} /></label>
+            <label>Valor da parcela (R$)<MaskedInput kind="currency" required min="0.01" max="999999999999.99" step="0.01"
+              value={dados.campos.valor} onValueChange={(value) => alterar("valor", value)} /></label>
             <label>Vencimento<input type="date" required max="9999-12-31" value={dados.campos.vencimento}
               onChange={(e) => alterar("vencimento", e.target.value)} /></label>
             <div className="flex flex-wrap gap-2">
@@ -140,7 +165,7 @@ export default function RelatorioParcelas({ planoId, parcela, fechar }: {
           </fieldset>
           {aviso && <p role="status">{aviso}</p>}
         </form>
-        <Folha formId="ajustes-parcela" campos={dados.campos} editarTitulo={(titulo) => alterar("titulo", titulo)} bloqueado={salvando} />
+        <Folha formId="ajustes-parcela" campos={dados.campos} editarTitulo={(titulo) => alterar("expressao", titulo)} bloqueado={salvando} />
       </div>}
     </dialog>
     {imprimir && dados && createPortal(<div className="impressao-parcela"><Folha {...dados} /></div>, document.body)}

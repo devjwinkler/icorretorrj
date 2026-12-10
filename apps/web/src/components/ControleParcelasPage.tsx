@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import Icon from "./Icon";
 import { buscarDadosImobiliariaApi } from "../services/configuracao-api";
-import RelatorioParcelas, { Folha, enderecoPlano, formatarCpf, moeda, rotuloEndereco, rotulos } from "./RelatorioParcelas";
+import RelatorioParcelas, { Folha, enderecoPlano, formatarCpf, rotuloEndereco, rotulos } from "./RelatorioParcelas";
 import {
   alterarPagamento, buscarPlano, criarPlano, excluirPlano, listarPlanos,
   type DadosPlano, type Parcela, type Plano, type ResumoPlano,
 } from "../services/plano-parcelas-api";
+import { MaskedInput } from "./MaskedInput";
+import {
+  centsToDecimal,
+  decimalToCents,
+  formatCurrency,
+  isCurrencyWithinPrecision,
+  normalizeCpf,
+  normalizeCurrency,
+} from "../utils/formatters";
 
 const painel = "rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6";
 const campo = "mt-1 block w-full rounded-lg border border-border bg-surface px-3 py-2 text-foreground";
@@ -45,12 +54,12 @@ function Formulario({ concluir, cancelar }: { concluir: (plano: Plano) => void; 
 
   const [cadastro, setCadastro] = useState({
     comprador: "", cpf: "", rua: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "",
-    primeiroVencimento: "", titulo: "TITULO", expressao: "nota promissória",
+    primeiroVencimento: "", expressao: "nota promissória",
   });
   const empresa = useConsulta(buscarDadosImobiliariaApi);
   const [nomeEmpresa, setNomeEmpresa] = useState<string>();
   const imobiliaria = nomeEmpresa ?? empresa.resultado?.nome ?? "";
-  const [extensos, setExtensos] = useState<Record<number, string>>({});
+  const [extensos, setExtensos] = useState<Record<string, string>>({});
 
   function vincular(chave: keyof typeof cadastro) {
     return {
@@ -65,24 +74,47 @@ function Formulario({ concluir, cancelar }: { concluir: (plano: Plano) => void; 
   const [mensal, setMensal] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
-  const totalCentavos = Math.round(Number(total) * 100);
-  const mensalCentavos = Math.round(Number(mensal) * 100);
-  const quantidade = Math.ceil(totalCentavos / mensalCentavos);
-  const ultima = totalCentavos - (quantidade - 1) * mensalCentavos;
+  const totalCentavos = decimalToCents(total) ?? 0n;
+  const mensalCentavos = decimalToCents(mensal) ?? 0n;
+  const quantidade =
+    totalCentavos > 0n && mensalCentavos > 0n
+      ? (totalCentavos + mensalCentavos - 1n) / mensalCentavos
+      : 0n;
+  const ultima =
+    quantidade > 0n
+      ? totalCentavos - (quantidade - 1n) * mensalCentavos
+      : 0n;
 
-  const primeira = Math.min(totalCentavos, mensalCentavos);
-  const temSaldoFinal = quantidade > 1 && ultima !== primeira;
+  const primeira =
+    totalCentavos < mensalCentavos ? totalCentavos : mensalCentavos;
+  const temSaldoFinal = quantidade > 1n && ultima !== primeira;
   const endereco = [cadastro.rua, cadastro.numero, cadastro.complemento, cadastro.bairro, cadastro.cidade, cadastro.uf]
     .filter(Boolean).join(", ");
 
   async function salvar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
-    const { titulo, expressao, ...identificacao } = cadastro;
+    const { expressao, cpf, ...identificacao } = cadastro;
+    const valorTotal = normalizeCurrency(total);
+    const valorMensal = normalizeCurrency(mensal);
+    if (
+      !valorTotal ||
+      !valorMensal ||
+      valorTotal === null ||
+      valorMensal === null ||
+      totalCentavos <= 0n ||
+      mensalCentavos <= 0n ||
+      !isCurrencyWithinPrecision(total) ||
+      !isCurrencyWithinPrecision(mensal)
+    ) {
+      setErro("Informe valores válidos, positivos e com até 12 dígitos inteiros.");
+      return;
+    }
     const dados: DadosPlano = {
-      ...identificacao, valorTotal: Number(total).toFixed(2), valorMensal: Number(mensal).toFixed(2),
+      ...identificacao, cpf: normalizeCpf(cpf), valorTotal, valorMensal,
       impressao: {
-        titulo, expressao, imobiliaria, valorExtenso: extensos[primeira] ?? "",
-        ...(temSaldoFinal && { ultimoValorExtenso: extensos[ultima] }),
+        titulo: expressao, expressao, imobiliaria,
+        valorExtenso: extensos[primeira.toString()] ?? "",
+        ...(temSaldoFinal && { ultimoValorExtenso: extensos[ultima.toString()] }),
       },
     };
     setSalvando(true);
@@ -96,7 +128,9 @@ function Formulario({ concluir, cancelar }: { concluir: (plano: Plano) => void; 
     <fieldset disabled={salvando} className="grid gap-4 text-sm sm:grid-cols-2">
       <legend className="mb-2 font-semibold">Comprador</legend>
       <label>Nome do comprador<input required maxLength={160} {...vincular("comprador")} className={campo} /></label>
-      <label>CPF<input required inputMode="numeric" maxLength={14} {...vincular("cpf")} placeholder="000.000.000-00" className={campo} /></label>
+      <label>CPF<MaskedInput required kind="cpf" maxLength={14} value={cadastro.cpf}
+        onValueChange={(cpf) => setCadastro((atual) => ({ ...atual, cpf }))}
+        placeholder="000.000.000-00" className={campo} /></label>
     </fieldset>
     <fieldset disabled={salvando} className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
       <legend className="mb-2 font-semibold">Endereço</legend>
@@ -112,12 +146,12 @@ function Formulario({ concluir, cancelar }: { concluir: (plano: Plano) => void; 
     </fieldset>
     <fieldset disabled={salvando} className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
       <legend className="mb-2 font-semibold">Condições do plano</legend>
-      <label>Valor total (R$)<input className={campo} required type="number" min="0.01" max="999999999999.99" step="0.01" value={total} onChange={(e) => setTotal(e.target.value)} /></label>
-      <label>Valor padrão mensal (R$)<input className={campo} required type="number" min="0.01" max="999999999999.99" step="0.01" value={mensal} onChange={(e) => setMensal(e.target.value)} /></label>
+      <label>Valor total (R$)<MaskedInput className={campo} required kind="currency" min="0.01" max="999999999999.99" step="0.01" value={total} onValueChange={setTotal} /></label>
+      <label>Valor padrão mensal (R$)<MaskedInput className={campo} required kind="currency" min="0.01" max="999999999999.99" step="0.01" value={mensal} onValueChange={setMensal} /></label>
       <label>Vencimento da primeira parcela<input className={campo} required type="date" {...vincular("primeiroVencimento")} max="9999-12-31" /></label>
     </fieldset>
-    {totalCentavos > 0 && mensalCentavos > 0 && <p aria-live="polite" className="my-3 text-sm">
-      {quantidade} parcela(s) · Última parcela de {moeda.format(ultima / 100)}
+    {totalCentavos > 0n && mensalCentavos > 0n && <p aria-live="polite" className="my-3 text-sm">
+      {quantidade.toString()} parcela(s) · Última parcela de {formatCurrency(centsToDecimal(ultima))}
     </p>}
     <fieldset disabled={salvando} className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
       <legend className="mb-2 font-semibold">Dados do PDF</legend>
@@ -126,18 +160,18 @@ function Formulario({ concluir, cancelar }: { concluir: (plano: Plano) => void; 
       <label>Expressão no documento<input required maxLength={120} {...vincular("expressao")} className={campo} /></label>
       {empresa.erro && <p role="status">Preencha o nome da imobiliária manualmente ou <button type="button"
         className="underline" onClick={empresa.repetir}>tente carregar novamente</button>.</p>}
-      {primeira > 0 && [primeira, ...(temSaldoFinal ? [ultima] : [])].map((centavos, indice) =>
-        <label key={centavos}>{indice ? "Última parcela por extenso" : "Valor por extenso"} ({moeda.format(centavos / 100)})
+      {primeira > 0n && [primeira, ...(temSaldoFinal ? [ultima] : [])].map((centavos, indice) =>
+        <label key={centavos.toString()}>{indice ? "Última parcela por extenso" : "Valor por extenso"} ({formatCurrency(centsToDecimal(centavos))})
           <input required maxLength={300} className={campo} name={indice ? "ultimoValorExtenso" : "valorExtenso"}
-            value={extensos[centavos] ?? ""} onChange={(e) => setExtensos({ ...extensos, [centavos]: e.target.value })} />
+            value={extensos[centavos.toString()] ?? ""} onChange={(e) => setExtensos({ ...extensos, [centavos.toString()]: e.target.value })} />
         </label>)}
     </fieldset>
     <div className="mt-5 max-w-2xl">
       <p className="mb-2 text-sm text-muted-foreground">Prévia da primeira parcela · Edite o título na folha.</p>
       <Folha campos={{
-        ...cadastro, imobiliaria, endereco, numero: 1, valor: (primeira / 100).toFixed(2),
-        valorExtenso: extensos[primeira] ?? "", vencimento: cadastro.primeiroVencimento, nomeArquivoPdf: "Parcela 01",
-      }} editarTitulo={(titulo) => setCadastro({ ...cadastro, titulo })} bloqueado={salvando} />
+        ...cadastro, titulo: cadastro.expressao, imobiliaria, endereco, numero: 1, valor: centsToDecimal(primeira),
+        valorExtenso: extensos[primeira.toString()] ?? "", vencimento: cadastro.primeiroVencimento, nomeArquivoPdf: "Parcela 01",
+      }} editarTitulo={(titulo) => setCadastro({ ...cadastro, expressao: titulo })} bloqueado={salvando} />
     </div>
     {erro && <Falha texto={erro} />}
     <div className="mt-4 flex gap-2">
@@ -199,7 +233,7 @@ function Detalhe({ plano, aoExcluir }: { plano: ResumoPlano; aoExcluir: (id: str
       <tbody className="block sm:table-row-group">{detalhe.resultado.plano.parcelas.map((p) => <tr key={p.id} className="grid grid-cols-2 items-center gap-2 border-t border-border py-3 sm:table-row">
         <th scope="row" className="sm:py-3"><span className="sm:hidden">Parcela </span>{p.numero}</th>
         <td>{p.vencimento.split("-").reverse().join("/")}</td>
-        <td>{moeda.format(Number(p.valor))}</td>
+        <td>{formatCurrency(p.valor)}</td>
         <td><span className={`rounded-full px-2 py-1 text-xs font-semibold ${situacoes[p.status]}`}>{rotulos[p.status]}</span></td>
         <td className="col-span-2"><button className={botao} disabled={Boolean(processando)} onClick={() => void atualizar(p)}>
           {processando === p.id ? "Salvando…" : p.paga ? "Reabrir" : "Marcar como paga"}
@@ -234,7 +268,7 @@ export default function ControleParcelasPage() {
       {lista.resultado?.planos.length === 0 && <p className="text-sm text-muted-foreground">Nenhum plano cadastrado.</p>}
       <div className="divide-y divide-border">{lista.resultado?.planos.map((p) => <button key={p.id} aria-pressed={selecionado?.id === p.id}
         onClick={() => selecionar(p)} className="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg p-3 text-left text-sm hover:bg-surface-muted aria-pressed:bg-surface-muted">
-        <span><strong className="block">{p.comprador}</strong>{p.tituloImovel || [p.cidade, p.uf].filter(Boolean).join(" / ")}</span><span>{moeda.format(Number(p.valorTotal))}</span>
+        <span><strong className="block">{p.comprador}</strong>{p.tituloImovel || [p.cidade, p.uf].filter(Boolean).join(" / ")}</span><span>{formatCurrency(p.valorTotal)}</span>
       </button>)}</div>
     </section>
     {selecionado && <Detalhe key={selecionado.id} plano={selecionado} aoExcluir={(id) => {

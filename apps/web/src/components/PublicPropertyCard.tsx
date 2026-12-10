@@ -3,15 +3,8 @@ import PropertyPhoto from "./PropertyPhoto";
 import PublicLink from "./PublicLink";
 import type { Navigate } from "../services/browser-router";
 import type { PublicImovelListagem } from "../services/public-imovel-api";
+import { formatCurrency } from "../utils/formatters";
 import ContactBrokerButton from "./ContactBrokerButton";
-
-function formatCurrency(value: string): string {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    maximumFractionDigits: 0,
-  }).format(Number(value));
-}
 
 function formatLocation(property: PublicImovelListagem): string {
   const locality = [property.bairro, property.cidade].filter(Boolean).join(", ");
