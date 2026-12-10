@@ -25,6 +25,31 @@ enum LeadDestinoTipo {
   INSTITUCIONAL
 }
 
+enum CrmEtapa {
+  NOVO_LEAD
+  EM_ATENDIMENTO
+  VISITA_AGENDADA
+  VISITA_REALIZADA
+  EM_NEGOCIACAO
+  FECHADO
+  PERDIDO
+}
+
+enum CrmOrigem {
+  SITE
+  INDICACAO
+  PRESENCIAL
+  WHATSAPP
+  OUTROS
+}
+
+enum CrmVisitaStatus {
+  AGENDADA
+  REALIZADA
+  CANCELADA
+  NAO_COMPARECEU
+}
+
 model Admin {
   id                       String         @id @default(uuid()) @db.Uuid
   nome                     String         @db.VarChar(120)
@@ -37,6 +62,7 @@ model Admin {
   imoveisCriados           Imovel[]
   configuracoesAtualizadas Configuracao[]
   sessoes                  Sessao[]
+  crmHistoricos            LeadHistorico[]
 
   @@map("admins")
 }
@@ -88,6 +114,7 @@ model Imovel {
   fotos         Foto[]
   planosParcelas PlanoParcelas[]
   leads         Lead[]
+  crmVisitas    LeadVisita[]
 
   @@index([publicado, publicadoEm])
   @@index([cidade, estado])
@@ -206,6 +233,8 @@ model Corretor {
   criadoEm     DateTime @default(now()) @map("criado_em")
   atualizadoEm DateTime @updatedAt @map("atualizado_em")
   leads        Lead[]
+  leadsResponsaveis Lead[] @relation("CrmResponsavel")
+  crmVisitas LeadVisita[]
 
   @@index([ativo, criadoEm, id], map: "corretores_fila_idx")
   @@map("corretores")
@@ -213,16 +242,16 @@ model Corretor {
 
 model Lead {
   id                String                @id @default(uuid()) @db.Uuid
-  chaveIdempotencia String                @unique(map: "leads_chave_idempotencia_key") @map("chave_idempotencia") @db.Uuid
-  chaveRegistro     ChaveIdempotenciaLead @relation(fields: [chaveIdempotencia], references: [chave], onDelete: Restrict, map: "leads_chave_idempotencia_fkey")
+  chaveIdempotencia String?                @unique(map: "leads_chave_idempotencia_key") @map("chave_idempotencia") @db.Uuid
+  chaveRegistro     ChaveIdempotenciaLead? @relation(fields: [chaveIdempotencia], references: [chave], onDelete: Restrict, map: "leads_chave_idempotencia_fkey")
   status            LeadStatus            @default(ENCAMINHADO)
-  tipoDestino       LeadDestinoTipo       @map("tipo_destino")
+  tipoDestino       LeadDestinoTipo?       @map("tipo_destino")
   corretorId        String?               @map("corretor_id") @db.Uuid
   corretor          Corretor?             @relation(fields: [corretorId], references: [id], onDelete: Restrict, map: "leads_corretor_id_fkey")
   imovelId          String?               @map("imovel_id") @db.Uuid
   imovel            Imovel?               @relation(fields: [imovelId], references: [id], onDelete: SetNull, map: "leads_imovel_id_fkey")
-  nomeDestino       String                @map("nome_destino") @db.Text
-  whatsappDestino   String                @map("whatsapp_destino") @db.VarChar(15)
+  nomeDestino       String?                @map("nome_destino") @db.Text
+  whatsappDestino   String?                @map("whatsapp_destino") @db.VarChar(15)
   imovelIdSnapshot  String?               @map("imovel_id_snapshot") @db.Uuid
   tituloImovel      String?               @map("titulo_imovel") @db.VarChar(180)
   slugImovel        String?               @map("slug_imovel") @db.VarChar(200)
@@ -231,10 +260,30 @@ model Lead {
   estadoImovel      String?               @map("estado_imovel") @db.Char(2)
   precoImovel       Decimal?              @map("preco_imovel") @db.Decimal(14, 2)
   finalidadeImovel  FinalidadeImovel?     @map("finalidade_imovel")
-  linkWhatsapp      String                @map("link_whatsapp") @db.Text
+  linkWhatsapp      String?                @map("link_whatsapp") @db.Text
   criadoEm          DateTime              @default(now()) @map("criado_em")
   atualizadoEm      DateTime              @updatedAt @map("atualizado_em")
 
+  clienteId String? @map("cliente_id") @db.Uuid
+  cliente Cliente? @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  responsavelId String? @map("responsavel_id") @db.Uuid
+  responsavel Corretor? @relation("CrmResponsavel", fields: [responsavelId], references: [id], onDelete: Restrict)
+  origem CrmOrigem @default(SITE)
+  etapa CrmEtapa @default(NOVO_LEAD)
+  orcamento Decimal? @db.Decimal(14, 2)
+  bairrosInteresse String? @map("bairros_interesse") @db.VarChar(500)
+  motivoPerda String? @map("motivo_perda") @db.VarChar(500)
+  valorNegociado Decimal? @map("valor_negociado") @db.Decimal(14, 2)
+  comissao Decimal? @db.Decimal(14, 2)
+  fechadoEm DateTime? @map("fechado_em") @db.Date
+  atendimentoIniciadoEm DateTime? @map("atendimento_iniciado_em")
+  historicos LeadHistorico[]
+  visitas LeadVisita[]
+  lembretes LeadLembrete[]
+
+  @@index([clienteId])
+  @@index([responsavelId, etapa])
+  @@index([etapa, criadoEm])
   @@index([corretorId, criadoEm], map: "leads_corretor_id_criado_em_idx")
   @@index([imovelId, criadoEm], map: "leads_imovel_id_criado_em_idx")
   @@index([status, criadoEm], map: "leads_status_criado_em_idx")
@@ -384,4 +433,68 @@ model MensalidadeAluguel {
   @@unique([contratoId, numero])
   @@index([vencimento, id])
   @@map("mensalidades_aluguel")
+}
+
+model Cliente {
+  id String @id @default(uuid()) @db.Uuid
+  nome String @db.VarChar(160)
+  whatsapp String @db.VarChar(15)
+  cpf String? @unique @db.VarChar(11)
+  email String? @db.VarChar(255)
+  criadoEm DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+  leads Lead[]
+  @@index([whatsapp])
+  @@index([nome, id])
+  @@map("clientes")
+}
+
+model LeadHistorico {
+  id String @id @default(uuid()) @db.Uuid
+  leadId String @map("lead_id") @db.Uuid
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  adminId String? @map("admin_id") @db.Uuid
+  admin Admin? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  tipo String @db.VarChar(32)
+  descricao String @db.VarChar(2000)
+  criadoEm DateTime @default(now()) @map("criado_em")
+  @@index([leadId, criadoEm])
+  @@map("lead_historicos")
+}
+
+model LeadVisita {
+  id String @id @default(uuid()) @db.Uuid
+  leadId String @map("lead_id") @db.Uuid
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  corretorId String? @map("corretor_id") @db.Uuid
+  corretor Corretor? @relation(fields: [corretorId], references: [id], onDelete: Restrict)
+  imovelId String? @map("imovel_id") @db.Uuid
+  imovel Imovel? @relation(fields: [imovelId], references: [id], onDelete: SetNull)
+  tituloImovel String? @map("titulo_imovel") @db.VarChar(180)
+  inicio DateTime
+  fim DateTime
+  status CrmVisitaStatus @default(AGENDADA)
+  observacoes String? @db.VarChar(2000)
+  criadoEm DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+  @@index([leadId])
+  @@index([imovelId])
+  @@index([corretorId, inicio])
+  @@index([inicio, status])
+  @@map("lead_visitas")
+}
+
+model LeadLembrete {
+  id String @id @default(uuid()) @db.Uuid
+  leadId String @map("lead_id") @db.Uuid
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  titulo String @db.VarChar(160)
+  descricao String? @db.VarChar(2000)
+  prazo DateTime
+  concluidoEm DateTime? @map("concluido_em")
+  criadoEm DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+  @@index([leadId])
+  @@index([concluidoEm, prazo])
+  @@map("lead_lembretes")
 }
