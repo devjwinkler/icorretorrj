@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireAuthenticatedAdmin } from "../middlewares/auth.middleware.js";
 import { requireCsrfToken } from "../middlewares/csrf.middleware.js";
 import * as s from "../schemas/crm.schema.js";
+import * as agenda from "../services/crm-agenda.service.js";
 import * as crm from "../services/crm.service.js";
 
 export const crmRoutes=Router();
@@ -13,6 +14,7 @@ const run=(fn:RequestHandler):RequestHandler=>async(req,res,next)=>{
   catch(e) {
     if(e instanceof z.ZodError) {res.status(400).json({message:e.issues[0]?.message??"Dados inválidos."});return;}
     if(e instanceof crm.CrmError) {res.status(e.status).json({message:e.message});return;}
+    if(e instanceof Prisma.PrismaClientKnownRequestError && e.code==="P2025") {res.status(404).json({message:"Registro não encontrado."});return;}
     if(e instanceof Prisma.PrismaClientKnownRequestError && ["P2002","P2034","P2003"].includes(e.code)) {res.status(409).json({message:"Conflito de dados. Confira os registros e tente novamente."});return;}
     res.status(500).json({message:"Não foi possível concluir a operação do CRM."});
   }
@@ -28,3 +30,12 @@ crmRoutes.patch("/leads/:id",requireCsrfToken,run(async(req,res)=>{res.json({lea
 crmRoutes.patch("/leads/:id/status",requireCsrfToken,run(async(req,res)=>{res.json({lead:await crm.alterarEtapa(s.idSchema.parse(req.params.id),s.etapaPatchSchema.parse(req.body),req.authenticatedAdmin!.id)});}));
 crmRoutes.post("/leads/:id/historicos",requireCsrfToken,run(async(req,res)=>{await crm.adicionarNota(s.idSchema.parse(req.params.id),s.notaSchema.parse(req.body).descricao,req.authenticatedAdmin!.id);res.status(201).json({ok:true});}));
 crmRoutes.delete("/leads/:id",requireCsrfToken,run(async(req,res)=>{await crm.excluirLead(s.idSchema.parse(req.params.id));res.status(204).end();}));
+
+crmRoutes.get("/visitas",run(async(req,res)=>{res.json({visitas:await agenda.listarVisitas(agenda.periodoSchema.parse(req.query))});}));
+crmRoutes.post("/visitas",requireCsrfToken,run(async(req,res)=>{res.status(201).json(await agenda.salvarVisita(agenda.visitaSchema.parse(req.body),req.authenticatedAdmin!.id));}));
+crmRoutes.patch("/visitas/:id",requireCsrfToken,run(async(req,res)=>{res.json(await agenda.salvarVisita(agenda.visitaSchema.parse(req.body),req.authenticatedAdmin!.id,s.idSchema.parse(req.params.id)));}));
+crmRoutes.get("/lembretes",run(async(_req,res)=>{res.json({lembretes:await agenda.listarLembretes()});}));
+crmRoutes.post("/lembretes",requireCsrfToken,run(async(req,res)=>{res.status(201).json({lembrete:await agenda.criarLembrete(agenda.lembreteSchema.parse(req.body))});}));
+crmRoutes.patch("/lembretes/:id",requireCsrfToken,run(async(req,res)=>{res.json({lembrete:await agenda.editarLembrete(s.idSchema.parse(req.params.id),agenda.lembretePatchSchema.parse(req.body))});}));
+crmRoutes.delete("/lembretes/:id",requireCsrfToken,run(async(req,res)=>{await agenda.excluirLembrete(s.idSchema.parse(req.params.id));res.status(204).end();}));
+crmRoutes.get("/indicadores",run(async(req,res)=>{res.json(await agenda.indicadores(agenda.periodoSchema.parse(req.query)));}));
