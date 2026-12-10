@@ -3,6 +3,7 @@ import BrandLogo from "./BrandLogo";
 import type { LogotipoMetadadosApi } from "../services/logotipo-api";
 
 export type AdminSection =
+  | "crm"
   | "dashboard"
   | "imoveis"
   | "categorias"
@@ -26,6 +27,7 @@ interface NavigationItem {
 
 const mainNavigation = [
   { label: "Visão geral", icon: "grid", section: "dashboard" },
+  { label: "CRM imobiliário", icon: "layers", section: "crm" },
   { label: "Imóveis", icon: "building", section: "imoveis" },
   { label: "Categorias", icon: "layers", section: "categorias" },
   { label: "Controle de parcelas", icon: "calendar", section: "parcelas" },

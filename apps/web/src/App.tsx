@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import CrmPage from "./components/CrmPage";
 import CategoriesPage from "./components/CategoriesPage";
 import ControleAlugueisPage from "./components/ControleAlugueisPage";
 import ControleParcelasPage from "./components/ControleParcelasPage";
@@ -608,6 +609,8 @@ function AdminPanel({
             <PropertiesPage
               onReauthenticate={onReauthenticate}
             />
+          ) : activeSection === "crm" ? (
+            <CrmPage />
           ) : activeSection === "alugueis" ? (
             <ControleAlugueisPage />
           ) : activeSection === "parcelas" ? (
