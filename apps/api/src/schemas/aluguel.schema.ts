@@ -28,8 +28,10 @@ const percentual = valorMonetarioSchema.refine(v => decimalSeguro(v) && new Pris
 const tipoTaxa = z.enum(["PERCENTUAL", "FIXA"]);
 
 export const contratoAluguelSchema = z.object({
-  proprietarioId: z.string().uuid(),
-  inquilinoId: z.string().uuid(),
+  proprietarioId: z.string().uuid().optional(),
+  inquilinoId: z.string().uuid().optional(),
+  proprietario: pessoaAluguelSchema.optional(),
+  inquilino: pessoaAluguelSchema.optional(),
   rua: texto(180),
   numero: texto(20),
   complemento: z.string().trim().max(100).nullable().optional(),
@@ -50,6 +52,9 @@ export const contratoAluguelSchema = z.object({
   multaImobiliariaPercentual: percentual,
   feriados: z.array(data).max(4000).default([]),
 }).strict().superRefine((v, ctx) => {
+  for (const [id, pessoa] of [["proprietarioId","proprietario"],["inquilinoId","inquilino"]] as const) {
+    if (!!v[id] === !!v[pessoa]) ctx.addIssue({code:"custom",path:[id],message:"Selecione um cadastro existente ou informe uma nova pessoa."});
+  }
   const primeiro = new Date(v.primeiroVencimento);
   const fim = new Date(v.termino);
   if ((fim.getUTCFullYear() - primeiro.getUTCFullYear()) * 12 + fim.getUTCMonth() - primeiro.getUTCMonth() >= 1200)
@@ -78,6 +83,7 @@ export type AluguelLista = z.infer<typeof aluguelListaSchema>;
 export const mensalidadesListaSchema = aluguelListaSchema.extend({
   mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).refine(v => !v.startsWith("0000")).optional(),
   contratoId: z.string().uuid().optional(),
+  situacao: z.enum(["EM_ABERTO","VENCIDA","PAGA","CANCELADA"]).optional(),
 });
 export const pagamentoAluguelSchema = z.object({
   dataPagamento: data,

@@ -90,10 +90,22 @@ function FormPessoa({ pessoa, tipo, acao, salvando, fechar }: { pessoa?: api.Pes
     {botoes(salvando, fechar)}
   </form>;
 }
+function PessoaNoContrato({tipo,pessoas}:{tipo:"proprietario"|"inquilino";pessoas:api.Pessoa[]}) {
+  const [novo,setNovo]=useState(!pessoas.length);
+  const titulo=tipo==="proprietario"?"Proprietário":"Inquilino";
+  return <section className="space-y-3 rounded-xl border border-border p-4">
+    <h3 className="font-semibold">{titulo}</h3>
+    <div className="flex flex-wrap gap-2"><button type="button" className={novo?primario:botao} onClick={()=>setNovo(true)}>Novo {titulo.toLowerCase()}</button><button type="button" className={!novo?primario:botao} onClick={()=>setNovo(false)}>Cadastro existente</button></div>
+    {novo ? <div className="grid gap-3 sm:grid-cols-2"><Campo label="Nome completo" name={tipo+"Nome"} maxLength={160}/><Campo label="CPF" name={tipo+"Cpf"} mask="cpf" maxLength={14}/><Campo label="WhatsApp" name={tipo+"Whatsapp"} mask="phone" maxLength={30}/><Campo label="E-mail (opcional)" name={tipo+"Email"} type="email" required={false} maxLength={255}/></div> : <Escolha name={tipo+"Id"} label={titulo}><option value="">Selecione</option>{pessoas.map(p=><option key={p.id} value={p.id}>{p.nome} · {formatCpf(p.cpf)}</option>)}</Escolha>}
+  </section>;
+}
+function lerPessoaContrato(f:FormData,tipo:string):api.PessoaDados {
+  return {nome:valor(f,tipo+"Nome"),cpf:normalizeCpf(valor(f,tipo+"Cpf")),whatsapp:normalizePhone(valor(f,tipo+"Whatsapp")),email:valor(f,tipo+"Email")||null};
+}
 function FormContrato({ proprietarios, inquilinos, acao, salvando, fechar }: { proprietarios: api.Pessoa[]; inquilinos: api.Pessoa[]; acao: Acao; salvando: boolean; fechar: () => void }) {
   function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const f = new FormData(e.currentTarget);
-    const d: api.ContratoDados = { ...lerCondicoes(f), proprietarioId: valor(f,"proprietarioId"), inquilinoId: valor(f,"inquilinoId"),
+    const d: api.ContratoCriacao = { ...lerCondicoes(f), ...(f.has("proprietarioId")?{proprietarioId:valor(f,"proprietarioId")}:{proprietario:lerPessoaContrato(f,"proprietario")}), ...(f.has("inquilinoId")?{inquilinoId:valor(f,"inquilinoId")}:{inquilino:lerPessoaContrato(f,"inquilino")}),
       rua: valor(f,"rua"), numero: valor(f,"numero"), complemento: valor(f,"complemento") || null, bairro: valor(f,"bairro"),
       cidade: valor(f,"cidade"), uf: valor(f,"uf"), inicio: valor(f,"inicio"), termino: valor(f,"termino"), primeiroVencimento: valor(f,"primeiroVencimento"), feriados: lerFeriados(f) };
     void acao(() => api.criarContrato(d), fechar);
@@ -101,10 +113,7 @@ function FormContrato({ proprietarios, inquilinos, acao, salvando, fechar }: { p
   return <form className={painel} onSubmit={enviar}>
     <h2 className="mb-4 text-lg font-semibold">Novo contrato de aluguel</h2>
     <fieldset disabled={salvando}>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Escolha name="proprietarioId" label="Proprietário"><option value="">Selecione</option>{proprietarios.map(p => <option key={p.id} value={p.id}>{p.nome} · {formatCpf(p.cpf)}</option>)}</Escolha>
-        <Escolha name="inquilinoId" label="Inquilino"><option value="">Selecione</option>{inquilinos.map(p => <option key={p.id} value={p.id}>{p.nome} · {formatCpf(p.cpf)}</option>)}</Escolha>
-      </div>
+      <div className="grid gap-3 lg:grid-cols-2"><PessoaNoContrato tipo="proprietario" pessoas={proprietarios}/><PessoaNoContrato tipo="inquilino" pessoas={inquilinos}/></div>
       <h3 className="mt-5 mb-3 font-semibold">Endereço do imóvel</h3>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Campo label="Rua" name="rua" maxLength={180}/><Campo label="Número" name="numero" maxLength={20}/><Campo label="Complemento (opcional)" name="complemento" required={false} maxLength={100}/>
@@ -114,11 +123,11 @@ function FormContrato({ proprietarios, inquilinos, acao, salvando, fechar }: { p
       </div>
       <h3 className="mt-5 mb-3 font-semibold">Condições financeiras</h3><CamposFinanceiros/><Calendario/>
     </fieldset>
-    {botoes(salvando, fechar, "Criar contrato e mensalidades")}
+    {botoes(salvando, fechar)}
   </form>;
 }
 
-const status = { EM_ABERTO: ["Em aberto","bg-warning-soft text-warning-strong"], VENCIDA: ["Vencida","bg-error-soft text-error-strong"], PAGA: ["Paga","bg-success-soft text-success-strong"], CANCELADA: ["Cancelada","bg-surface-muted text-muted-foreground"] };
+const status = { EM_ABERTO: ["Pendente","bg-warning-soft text-warning-strong"], VENCIDA: ["Vencido","bg-error-soft text-error-strong"], PAGA: ["Pago","bg-success-soft text-success-strong"], CANCELADA: ["Cancelada","bg-surface-muted text-muted-foreground"] };
 const statusRepasse = { PENDENTE: "Pendente", REPASSADO: "Repassado", DISPENSADO: "Sem saldo a repassar", NAO_DISPONIVEL: "Aguardando pagamento" };
 type Aba = "financeiro" | "contratos" | api.TipoPessoa;
 type Edicao = { tipo: "pessoa"; pessoa?: api.Pessoa } | { tipo: "contrato" } | { tipo: "reajuste" | "feriados" | "encerrar"; contrato: api.Contrato } | { tipo: "pagamento" | "repasse"; mensalidade: api.Mensalidade };
@@ -128,6 +137,9 @@ export default function ControleAlugueisPage() {
   const [mes, setMes] = useState(hoje().slice(0,7));
   const [pagina, setPagina] = useState(1);
   const [filtro, setFiltro] = useState("");
+  const [situacao,setSituacao]=useState("");
+  const [compacto,setCompacto]=useState(true);
+  const [contratoFoco,setContratoFoco]=useState("");
   const [financeiro, setFinanceiro] = useState<api.Financeiro>();
   const [proprietarios, setProprietarios] = useState<api.Pessoa[]>([]);
   const [inquilinos, setInquilinos] = useState<api.Pessoa[]>([]);
@@ -143,15 +155,16 @@ export default function ControleAlugueisPage() {
     setCarregando(true); setErro("");
     setFinanceiro(undefined); setImpressao(undefined);
     const consulta = aba === "financeiro"
-      ? Promise.all([api.listarMensalidades(mes, pagina, filtro), api.listarContratos()]).then(([f,c]) => { if (ativo) { setFinanceiro(f); setContratos(c); } })
+      ? Promise.all([api.listarMensalidades(mes, pagina, filtro, situacao), api.listarContratos()]).then(([f,c]) => { if (ativo) { setFinanceiro(f); setContratos(c); } })
       : aba === "contratos" ? Promise.all([api.listarContratos(), api.listarPessoas("proprietarios"), api.listarPessoas("inquilinos")]).then(([c,p,i]) => { if (ativo) { setContratos(c); setProprietarios(p); setInquilinos(i); } })
       : api.listarPessoas(aba).then(p => { if (ativo) (aba === "proprietarios" ? setProprietarios : setInquilinos)(p); });
     consulta.catch(e => { if (ativo) setErro(mensagem(e)); }).finally(() => { if (ativo) setCarregando(false); });
     return () => { ativo = false; };
-  }, [aba, mes, pagina, filtro, revisao]);
+  }, [aba, mes, pagina, filtro, situacao, revisao]);
   useEffect(() => {
     if (impressao) document.querySelector(".aluguel-recibo")?.scrollIntoView({ block: "nearest" });
   }, [impressao]);
+  useEffect(()=>{if(aba==="contratos"&&!carregando&&contratoFoco)document.getElementById("contrato-"+contratoFoco)?.scrollIntoView({block:"start"});},[aba,carregando,contratoFoco]);
   const fechar = () => setEdicao(undefined);
   const acao: Acao = async (fn, concluir) => {
     if (salvando) return;
@@ -173,8 +186,8 @@ export default function ControleAlugueisPage() {
       {edicao?.tipo === "pessoa" && <FormPessoa key={edicao.pessoa?.id ?? "novo"} pessoa={edicao.pessoa} tipo={aba} acao={acao} salvando={salvando} fechar={fechar}/>}
       {!carregando && <div className={painel}>{(aba==="proprietarios"?proprietarios:inquilinos).length === 0 ? <p>Nenhum cadastro.</p> : (aba==="proprietarios"?proprietarios:inquilinos).map(p => <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3 last:border-0"><div><p className="font-semibold">{p.nome}</p><p className="text-sm text-muted-foreground">CPF: {formatCpf(p.cpf)} · {formatPhone(p.whatsapp)}</p></div><button className={botao} disabled={salvando} onClick={() => setEdicao({tipo:"pessoa",pessoa:p})}>Editar</button></div>)}</div>}
     </> : aba === "contratos" ? <>
-      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Contratos cadastrados</h2><button className={primario} disabled={salvando || carregando || !proprietarios.length || !inquilinos.length} onClick={() => setEdicao({tipo:"contrato"})}>Novo contrato</button></div>
-      {!carregando && (!proprietarios.length || !inquilinos.length) && <p className="text-sm">Cadastre pelo menos um proprietário e um inquilino antes de criar o contrato.</p>}
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Contratos cadastrados</h2><button className={primario} disabled={salvando || carregando} onClick={() => setEdicao({tipo:"contrato"})}>Novo contrato</button></div>
+
       {edicao?.tipo === "contrato" && <FormContrato proprietarios={proprietarios} inquilinos={inquilinos} acao={acao} salvando={salvando} fechar={fechar}/>}
       {edicao && "contrato" in edicao && <form key={edicao.tipo+edicao.contrato.id} className={painel} onSubmit={e => {
         e.preventDefault(); const f = new FormData(e.currentTarget); const c = edicao.contrato;
@@ -186,13 +199,15 @@ export default function ControleAlugueisPage() {
         <fieldset disabled={salvando}>{edicao.tipo==="reajuste" ? <><Campo label="Vigência do reajuste" name="vigencia" type="date" min={hoje()} defaultValue={hoje()}/><div className="mt-3"><CamposFinanceiros c={edicao.contrato}/></div><p className="mt-2 text-xs">Mensalidades pagas e anteriores à vigência não serão alteradas.</p></> : edicao.tipo==="feriados" ? <Calendario feriados={edicao.contrato.feriados}/> : <Campo label="Data de término" name="termino" type="date" min={hoje()} max={edicao.contrato.termino.slice(0,10)} defaultValue={hoje()}/>}</fieldset>
         {botoes(salvando,fechar,edicao.tipo==="encerrar"?"Encerrar contrato":"Salvar")}
       </form>}
-      {!carregando && <div className={painel}>{!contratos.length ? <p>Nenhum contrato.</p> : contratos.map(c => <article key={c.id} className="space-y-2 border-b border-border py-4 last:border-0">
+      {!carregando && <div className={painel}>{!contratos.length ? <p>Nenhum contrato.</p> : contratos.map(c => <article key={c.id} id={"contrato-"+c.id} className="space-y-2 border-b border-border py-4 last:border-0">
         <div className="flex flex-wrap justify-between gap-3"><div><h3 className="font-semibold">{c.inquilino.nome}</h3><p className="text-sm text-muted-foreground">{endereco(c)} · Proprietário: {c.proprietario.nome}</p></div><strong>{moeda(c.valorAluguel)}/mês</strong></div>
         <p className="text-sm">{data(c.inicio)} a {data(c.termino)} · {c.termino.slice(0,10)<hoje()?"Encerrado":c.inicio.slice(0,10)>hoje()?"Futuro":"Vigente"}</p>
-        <div className="flex flex-wrap gap-2"><button className={botao} disabled={salvando} onClick={()=>{setFiltro(c.id);setMes(c.primeiroVencimento.slice(0,7)>hoje().slice(0,7)?c.primeiroVencimento.slice(0,7):hoje().slice(0,7));navegar("financeiro");}}>Ver mensalidades</button><button className={botao} disabled={salvando || c.termino.slice(0,10)<hoje()} onClick={()=>setEdicao({tipo:"reajuste",contrato:c})}>Reajustar</button><button className={botao} disabled={salvando} onClick={()=>setEdicao({tipo:"feriados",contrato:c})}>Feriados</button><button className={botao} disabled={salvando || c.termino.slice(0,10)<hoje()} onClick={()=>setEdicao({tipo:"encerrar",contrato:c})}>Encerrar</button></div>
+        <div className="flex flex-wrap gap-2"><button className={botao} disabled={salvando} onClick={()=>{setSituacao("");setFiltro(c.id);setMes(c.primeiroVencimento.slice(0,7)>hoje().slice(0,7)?c.primeiroVencimento.slice(0,7):hoje().slice(0,7));navegar("financeiro");}}>Ver mensalidades</button><button className={botao} disabled={salvando || c.termino.slice(0,10)<hoje()} onClick={()=>setEdicao({tipo:"reajuste",contrato:c})}>Reajustar</button><button className={botao} disabled={salvando} onClick={()=>setEdicao({tipo:"feriados",contrato:c})}>Feriados</button><button className={botao} disabled={salvando || c.termino.slice(0,10)<hoje()} onClick={()=>setEdicao({tipo:"encerrar",contrato:c})}>Encerrar</button></div>
       </article>)}</div>}
     </> : <>
       <div className={painel}><div className="grid gap-3 sm:grid-cols-2"><label className="text-sm font-medium">Mês de vencimento<input type="month" value={mes} className={campo} disabled={salvando} onChange={e=>{if(e.target.value){setMes(e.target.value);setPagina(1);fechar();}}}/></label><label className="text-sm font-medium">Contrato<select className={campo} value={filtro} disabled={salvando} onChange={e=>{setFiltro(e.target.value);setPagina(1);fechar();}}><option value="">Todos os contratos</option>{contratos.map(c=><option key={c.id} value={c.id}>{c.inquilino.nome} · {c.rua}, {c.numero}</option>)}</select></label></div></div>
+      {!carregando && resumo?.situacoes && <div className="grid gap-3 sm:grid-cols-3">{(["EM_ABERTO","VENCIDA","PAGA"] as const).map(k=><button key={k} type="button" aria-pressed={situacao===k} disabled={salvando} onClick={()=>{setSituacao(s=>s===k?"":k);setPagina(1);fechar();}} className={painel+" text-left "+(situacao===k?"ring-2 ring-primary":"")}><span className={"rounded-full px-2 py-1 text-xs font-semibold "+status[k][1]}>{status[k][0]}</span><p className="mt-2 text-xl font-semibold">{resumo.situacoes[k].quantidade}</p><p className="text-sm">{moeda(resumo.situacoes[k].valor)}</p><p className="text-xs text-muted-foreground">{k==="PAGA"?"Recebido com multa":"Aluguel sem multa"}</p></button>)}</div>}
+      <div className="flex flex-wrap items-end gap-3"><label className="text-sm font-medium">Situação<select className={campo+" h-10 min-w-32"} value={situacao} disabled={salvando} onChange={e=>{setSituacao(e.target.value);setPagina(1);fechar();}}><option value="">Todas</option>{Object.entries(status).map(([k,v])=><option key={k} value={k}>{v[0]}</option>)}</select></label><button className={primario+" h-10 inline-flex items-center justify-center"} type="button" onClick={()=>setCompacto(c=>!c)}>{compacto?"Ver detalhes financeiros":"Ver lista resumida"}</button></div>
       {!carregando && resumo && <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{([["Em aberto (sem multa)",resumo.emAberto],["Recebido",resumo.recebido],["Receita da imobiliária",resumo.receita],["Repasse pendente",resumo.repassePendente]]).map(([t,v])=><div key={t} className={painel}><p className="text-xs text-muted-foreground">{t}</p><p className="mt-2 break-words text-lg font-semibold sm:text-xl">{moeda(v)}</p></div>)}</div>}
       {edicao && "mensalidade" in edicao && <form className={painel} key={edicao.tipo+edicao.mensalidade.id} onSubmit={e=>{e.preventDefault();const f = new FormData(e.currentTarget);const m=edicao.mensalidade; if(edicao.tipo==="pagamento"){const multa=valor(f,"multa");const multaNormalizada=normalizeCurrency(multa);void acao(()=>api.pagamento(m.id,{dataPagamento:valor(f,"data"),...(multa!==""?{multaCobrada:multaNormalizada ?? multa}:{})}),fechar);}else void acao(()=>api.repasse(m.id,valor(f,"data")),fechar);}}>
         <h3 className="mb-3 font-semibold">{edicao.tipo==="pagamento"?"Registrar pagamento":"Registrar repasse"} · {edicao.mensalidade.contrato.inquilino.nome}</h3>
@@ -200,8 +215,8 @@ export default function ControleAlugueisPage() {
         <p className="mt-2 text-sm text-muted-foreground">{edicao.tipo==="pagamento" ? "Deixe a multa em branco para calcular pela data efetiva. Informe 0 para isentar ou valor menor para conceder desconto." : "Valor a repassar: "+moeda(edicao.mensalidade.repasse)}</p>{botoes(salvando,fechar,"Confirmar registro")}
       </form>}
       {!carregando && financeiro && <div className={painel}><h2 className="mb-3 font-semibold">Mensalidades do mês</h2>{!financeiro.registros.length ? <p className="text-sm">Nenhuma mensalidade para este período.</p> : financeiro.registros.map(m=><article key={m.id} className="grid gap-3 border-b border-border py-4 last:border-0 lg:grid-cols-[1.2fr_1fr_auto]">
-        <div className="min-w-0"><h3 className="font-semibold">{m.contrato.inquilino.nome} · #{m.numero}</h3><p className="text-sm text-muted-foreground break-words">{endereco(m.contrato)}</p><p className="mt-1 text-sm">Vencimento: {data(m.vencimento)} <span className={"ml-1 rounded-full px-2 py-1 text-xs font-semibold "+status[m.situacao][1]}>{status[m.situacao][0]}</span></p><p className="text-xs text-muted-foreground">Repasse: {statusRepasse[m.situacaoRepasse]}</p></div>
-        <div className="text-sm"><p>Aluguel: {moeda(m.valorAluguel)}</p><p>{m.tipoTaxa==="LOCACAO"?"Locação":"Administração"}: {moeda(m.valorTaxa)}</p><p>Multa: {moeda(m.multaAtual)}</p><p className="font-semibold">Total: {moeda(m.total)}</p><p>Imobiliária: {moeda(m.imobiliaria)} · Repasse: {moeda(m.repasse)}</p>{m.pagaEm&&<p>Pago em {data(m.pagaEm)}{m.repassadaEm&&" · Repassado em "+data(m.repassadaEm)}</p>}</div>
+        <div className="min-w-0"><h3 className="font-semibold">{m.contrato.inquilino.nome} · #{m.numero}</h3><p className="text-sm text-muted-foreground break-words">{endereco(m.contrato)}</p><button type="button" className="text-xs underline" disabled={salvando} onClick={()=>{setContratoFoco(m.contrato.id);navegar("contratos");}}>Ver contrato</button><p className="mt-1 text-sm">Vencimento: {data(m.vencimento)} <span className={"ml-1 rounded-full px-2 py-1 text-xs font-semibold "+status[m.situacao][1]}>{status[m.situacao][0]}</span></p><p className="text-xs text-muted-foreground">Repasse: {statusRepasse[m.situacaoRepasse]}</p></div>
+        <div className="text-sm">{compacto?<p className="font-semibold">{moeda(m.total)}</p>:<><p>Aluguel: {moeda(m.valorAluguel)}</p><p>{m.tipoTaxa==="LOCACAO"?"Locação":"Administração"}: {moeda(m.valorTaxa)}</p><p>Multa: {moeda(m.multaAtual)}</p><p className="font-semibold">Total: {moeda(m.total)}</p><p>Imobiliária: {moeda(m.imobiliaria)} · Repasse: {moeda(m.repasse)}</p>{m.pagaEm&&<p>Pago em {data(m.pagaEm)}{m.repassadaEm&&" · Repassado em "+data(m.repassadaEm)}</p>}</>}</div>
         {m.situacao!=="CANCELADA"&&<div className="flex flex-wrap content-start gap-2 lg:max-w-52">{m.pagaEm ? <><button className={botao} disabled={salvando} onClick={()=>setImpressao(m)}>Recibo</button>{m.situacaoRepasse==="PENDENTE"&&<button className={primario} disabled={salvando} onClick={()=>setEdicao({tipo:"repasse",mensalidade:m})}>Registrar repasse</button>}{m.repassadaEm?<button className={botao} disabled={salvando} onClick={()=>confirmar("Estornar o registro de repasse?",()=>api.repasse(m.id))}>Estornar repasse</button>:<button className={botao} disabled={salvando} onClick={()=>confirmar("Reabrir o pagamento desta mensalidade?",()=>api.pagamento(m.id))}>Reabrir</button>}</>:<button className={primario} disabled={salvando} onClick={()=>setEdicao({tipo:"pagamento",mensalidade:m})}>Registrar pagamento</button>}</div>}
       </article>)}<div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm"><button className={botao} disabled={pagina===1||salvando} onClick={()=>setPagina(p=>p-1)}>Anterior</button><span>Página {pagina} · {financeiro.paginacao.total} registros</span><button className={botao} disabled={pagina*financeiro.paginacao.limite>=financeiro.paginacao.total||salvando} onClick={()=>setPagina(p=>p+1)}>Próxima</button></div></div>}
     </>}

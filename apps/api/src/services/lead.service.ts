@@ -63,13 +63,13 @@ async function registrarContato(chaveIdempotencia: string, slug?: string) {
   try {
     return await prisma.$transaction(async (tx) => {
       const existente = await tx.lead.findUnique({ where: { chaveIdempotencia }, select });
-      if (existente) return { url: existente.linkWhatsapp, nomeDestino: existente.nomeDestino };
+      if (existente?.linkWhatsapp && existente.nomeDestino) return { url: existente.linkWhatsapp, nomeDestino: existente.nomeDestino };
 
       const imovel = slug === undefined ? null : await tx.imovel.findFirst({
         where: { slug, publicado: true },
         select: {
           id: true, titulo: true, slug: true, finalidade: true, precoTotal: true,
-          cidade: true, estado: true, categoria: { select: { nome: true } },
+          cidade: true, bairro: true, estado: true, categoria: { select: { nome: true } },
         },
       });
       if (slug !== undefined && !imovel) throw new ImovelNaoEncontradoError();
@@ -82,9 +82,9 @@ async function registrarContato(chaveIdempotencia: string, slug?: string) {
       const linkWhatsapp = `https://wa.me/${destino.whatsappDestino}?text=${encodeURIComponent(texto)}`;
       await tx.lead.create({
         data: {
-          chaveIdempotencia, ...destino, linkWhatsapp, imovelId: imovel?.id,
+          chaveIdempotencia, ...destino, responsavelId: destino.corretorId, linkWhatsapp, imovelId: imovel?.id,
           imovelIdSnapshot: imovel?.id, tituloImovel: imovel?.titulo, slugImovel: imovel?.slug,
-          categoriaImovel: imovel?.categoria.nome, cidadeImovel: imovel?.cidade,
+          categoriaImovel: imovel?.categoria.nome, cidadeImovel: imovel?.cidade, bairroImovel: imovel?.bairro,
           estadoImovel: imovel?.estado, precoImovel: imovel?.precoTotal, finalidadeImovel: imovel?.finalidade,
         },
       });
@@ -93,7 +93,7 @@ async function registrarContato(chaveIdempotencia: string, slug?: string) {
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       const existente = await prisma.lead.findUnique({ where: { chaveIdempotencia }, select });
-      if (existente) return { url: existente.linkWhatsapp, nomeDestino: existente.nomeDestino };
+      if (existente?.linkWhatsapp && existente.nomeDestino) return { url: existente.linkWhatsapp, nomeDestino: existente.nomeDestino };
     }
     throw error;
   }

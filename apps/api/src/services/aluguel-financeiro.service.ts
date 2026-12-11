@@ -33,15 +33,23 @@ export async function listarMensalidades(q: z.infer<typeof mensalidadesListaSche
     ...(q.contratoId ? { contratoId: q.contratoId } : {}),
     ...(inicio && fim ? { vencimento: { gte: inicio, lt: fim } } : {}),
   };
+  const hoje = hojeSaoPaulo();
+  const pendentes = { cancelada: false, pagaEm: null, vencimento: { gte: hoje } };
+  const vencidas = { cancelada: false, pagaEm: null, vencimento: { lt: hoje } };
+  const pagas = { cancelada: false, pagaEm: { not: null } };
+  const situacoes = { EM_ABERTO:pendentes, VENCIDA:vencidas, PAGA:pagas, CANCELADA:{cancelada:true} };
+  const filtro = q.situacao ? { AND: [where, situacoes[q.situacao]] } : where;
   const somas = { valorAluguel: true, valorTaxa: true, multaCobrada: true, multaImobiliaria: true } as const;
-  const [registros, total, abertos, pagos, repasses] = await prisma.$transaction([
-    prisma.mensalidadeAluguel.findMany({ where, include: incluir, orderBy: [{ vencimento: "asc" }, { id: "asc" }], skip: (q.pagina - 1) * q.limite, take: q.limite }),
-    prisma.mensalidadeAluguel.count({ where }),
+  const [registros, total, abertos, pagos, repasses, pend, venc, qtdPagas] = await prisma.$transaction([
+    prisma.mensalidadeAluguel.findMany({ where: filtro, include: incluir, orderBy: [{ vencimento: "asc" }, { id: "asc" }], skip: (q.pagina - 1) * q.limite, take: q.limite }),
+    prisma.mensalidadeAluguel.count({ where: filtro }),
     prisma.mensalidadeAluguel.aggregate({ where: { ...where, cancelada: false, pagaEm: null }, _sum: somas }),
     prisma.mensalidadeAluguel.aggregate({ where: { ...where, cancelada: false, pagaEm: { not: null } }, _sum: somas }),
     prisma.mensalidadeAluguel.aggregate({ where: { ...where, cancelada: false, pagaEm: { not: null }, repassadaEm: null }, _sum: somas }),
+    prisma.mensalidadeAluguel.aggregate({where:{AND:[where,pendentes]},_count:{_all:true},_sum:{valorAluguel:true}}),
+    prisma.mensalidadeAluguel.aggregate({where:{AND:[where,vencidas]},_count:{_all:true},_sum:{valorAluguel:true}}),
+    prisma.mensalidadeAluguel.count({where:{AND:[where,pagas]}}),
   ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
-  const hoje = hojeSaoPaulo();
   const zero = new Prisma.Decimal(0);
   const calcular = (s: typeof pagos._sum) => ({
     recebido: (s.valorAluguel ?? zero).plus(s.multaCobrada ?? zero),
@@ -50,7 +58,7 @@ export async function listarMensalidades(q: z.infer<typeof mensalidadesListaSche
   const p = calcular(pagos._sum);
   const r = calcular(repasses._sum);
   return { registros: registros.map(m => apresentar(m, hoje)), paginacao: { pagina: q.pagina, limite: q.limite, total },
-    resumo: { emAberto: abertos._sum.valorAluguel ?? zero, recebido: p.recebido, receita: p.receita,
+    resumo: { situacoes:{EM_ABERTO:{quantidade:pend._count._all,valor:pend._sum.valorAluguel??zero},VENCIDA:{quantidade:venc._count._all,valor:venc._sum.valorAluguel??zero},PAGA:{quantidade:qtdPagas,valor:p.recebido}}, emAberto: abertos._sum.valorAluguel ?? zero, recebido: p.recebido, receita: p.receita,
       repassePendente: r.recebido.minus(r.receita) },
   };
 }

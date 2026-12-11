@@ -1,8 +1,11 @@
+import {useEffect,useState} from "react";
+import {crmRequest} from "../services/crm-api";
 import Icon, { type IconName } from "./Icon";
 import BrandLogo from "./BrandLogo";
 import type { LogotipoMetadadosApi } from "../services/logotipo-api";
 
 export type AdminSection =
+  | "crm"
   | "dashboard"
   | "imoveis"
   | "categorias"
@@ -26,6 +29,7 @@ interface NavigationItem {
 
 const mainNavigation = [
   { label: "Visão geral", icon: "grid", section: "dashboard" },
+  { label: "CRM imobiliário", icon: "layers", section: "crm" },
   { label: "Imóveis", icon: "building", section: "imoveis" },
   { label: "Categorias", icon: "layers", section: "categorias" },
   { label: "Controle de parcelas", icon: "calendar", section: "parcelas" },
@@ -38,11 +42,13 @@ const preferenceNavigation = [
 
 function NavigationButton({
   item,
+  pendentes=0,
   activeSection,
   onNavigate,
   onClose,
 }: {
   item: NavigationItem;
+  pendentes?: number;
   activeSection: AdminSection;
   onNavigate: SidebarProps["onNavigate"];
   onClose: SidebarProps["onClose"];
@@ -73,6 +79,7 @@ function NavigationButton({
         }`}
       />
       {item.label}
+      {item.section==="crm"&&pendentes>0&&<span className="ml-auto rounded-full bg-highlight px-2 text-xs text-primary-strong" aria-label={pendentes+" lembretes pendentes"}>{pendentes}</span>}
     </button>
   );
 }
@@ -83,6 +90,8 @@ function SidebarContent({
   onClose,
   logotipo,
 }: Pick<SidebarProps, "activeSection" | "onNavigate" | "onClose" | "logotipo">) {
+  const [pendentes,setPendentes]=useState(0);
+  useEffect(()=>{let ativo=true;const atualizar=()=>{void crmRequest<{total:number}>("/lembretes/pendentes").then(r=>{if(ativo)setPendentes(r.total);}).catch(()=>{});};atualizar();window.addEventListener("crm-lembretes",atualizar);return()=>{ativo=false;window.removeEventListener("crm-lembretes",atualizar);};},[activeSection]);
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-[84px] items-center gap-3 border-b border-on-primary/10 px-6">
@@ -122,6 +131,7 @@ function SidebarContent({
             <NavigationButton
               key={item.section}
               item={item}
+              pendentes={pendentes}
               activeSection={activeSection}
               onNavigate={onNavigate}
               onClose={onClose}
@@ -137,6 +147,7 @@ function SidebarContent({
             <NavigationButton
               key={item.section}
               item={item}
+              pendentes={pendentes}
               activeSection={activeSection}
               onNavigate={onNavigate}
               onClose={onClose}

@@ -45,9 +45,12 @@ export const buscarContrato = (id: string) => prisma.contratoAluguel.findUniqueO
 
 export function criarContrato(dados: ContratoAluguelDados) {
   const data = diaUtc;
+  const { proprietarioId, inquilinoId, proprietario, inquilino, ...campos } = dados;
   return prisma.contratoAluguel.create({
     data: {
-      ...dados,
+      ...campos,
+      proprietario: proprietario ? { create: proprietario } : { connect: { id: proprietarioId! } },
+      inquilino: inquilino ? { create: inquilino } : { connect: { id: inquilinoId! } },
       inicio: data(dados.inicio),
       termino: data(dados.termino),
       primeiroVencimento: data(dados.primeiroVencimento),

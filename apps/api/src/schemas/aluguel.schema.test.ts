@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contratoAluguelSchema, pessoaAluguelSchema, aluguelListaSchema } from "./aluguel.schema.js";
+import { contratoAluguelSchema, pessoaAluguelSchema, aluguelListaSchema, mensalidadesListaSchema } from "./aluguel.schema.js";
 
 const pessoa = { nome: "Pessoa Teste", cpf: "529.982.247-25", whatsapp: "(21) 99999-9999" };
 const contrato = {
@@ -37,4 +37,16 @@ describe("cadastros de aluguel", () => {
     expect(aluguelListaSchema.safeParse({ limite: "101" }).success).toBe(false);
     expect(aluguelListaSchema.parse({})).toEqual({ pagina: 1, limite: 30 });
   });
+});
+
+it("permite cadastro integrado e exige exatamente uma opção por pessoa",()=>{
+ const {proprietarioId,inquilinoId,...campos}=contrato;
+ expect(contratoAluguelSchema.safeParse({...campos,proprietario:pessoa,inquilino:pessoa}).success).toBe(true);
+ expect(contratoAluguelSchema.safeParse({...campos,proprietarioId,inquilino:pessoa}).success).toBe(true);
+ expect(contratoAluguelSchema.safeParse({...contrato,proprietario:pessoa}).success).toBe(false);
+ expect(contratoAluguelSchema.safeParse({...campos,inquilinoId}).success).toBe(false);
+});
+it("valida filtro de situação do aluguel",()=>{
+ expect(mensalidadesListaSchema.parse({mes:"2027-01",situacao:"VENCIDA"}).situacao).toBe("VENCIDA");
+ expect(mensalidadesListaSchema.safeParse({situacao:"INVALIDA"}).success).toBe(false);
 });

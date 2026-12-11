@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import { crmRoutes } from "./crm.routes.js";
 import { aluguelRoutes } from "./aluguel.routes.js";
 import { authRoutes } from "./auth.routes.js";
 import { categoriaRoutes } from "./categoria.routes.js";
@@ -24,3 +25,5 @@ routes.use(logotipoImobiliariaRoutes);
 routes.use(configuracaoRoutes);
 routes.use(categoriaRoutes);
 routes.use(corretorRoutes);
+
+routes.use("/admin/crm", crmRoutes);
