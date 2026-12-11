@@ -892,6 +892,7 @@ export default function PropertyDialog({
           <span className="text-xs text-muted-foreground">
             Ref. {property.id.toUpperCase()}
           </span>
+          {property.published && <a href={`/imoveis/${encodeURIComponent(property.slug)}`} target="_blank" rel="noopener noreferrer" className={primaryButtonClass}><Icon name="eye" className="size-4"/>Ver anúncio</a>}
         </div>
 
         {fotoPrincipal ? (

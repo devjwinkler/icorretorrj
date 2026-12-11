@@ -56,6 +56,7 @@ export default function PublicPropertyCard({
             <Icon name="map-pin" className="size-3.5 text-[#c69a45]" />
             <span className="truncate">{formatLocation(property)}</span>
           </p>
+          {property.logradouro?.trim() && <p className="mt-2 break-words text-sm font-semibold text-[#10243b]">{property.logradouro}</p>}
           <h3 className="mt-2 line-clamp-2 min-h-12 text-base font-semibold leading-6 text-[#10243b]">
             {property.titulo}
           </h3>

@@ -1847,6 +1847,7 @@ export async function listarImoveisPublicos({
             slug: true,
           },
         },
+        logradouro: true,
         bairro: true,
         cidade: true,
         estado: true,

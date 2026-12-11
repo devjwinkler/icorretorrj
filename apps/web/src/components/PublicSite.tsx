@@ -1171,7 +1171,7 @@ function PublicPropertyDetail({
 
         <div className="grid items-start gap-8 lg:grid-cols-[1.55fr_0.8fr]">
           <section aria-label="Galeria do imóvel">
-            <div className="overflow-hidden rounded-2xl bg-slate-200">
+            <div className="relative overflow-hidden rounded-2xl bg-slate-200" onKeyDown={event=>{if(photos.length>1&&(event.key==="ArrowLeft"||event.key==="ArrowRight")){event.preventDefault();setSelectedPhoto(index=>(index+(event.key==="ArrowLeft"?-1:1)+photos.length)%photos.length)}}}>
               {activePhoto ? (
                 <img
                   src={activePhoto.url}
@@ -1186,6 +1186,11 @@ function PublicPropertyDetail({
                   <Icon name="building" className="size-14" />
                 </div>
               )}
+              {photos.length > 1 && <>
+                <button type="button" aria-label="Foto anterior" onClick={()=>setSelectedPhoto(index=>(index-1+photos.length)%photos.length)} className="absolute left-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#10243b]/90 text-white shadow-md hover:bg-[#10243b] focus-visible:outline-2 focus-visible:outline-white"><Icon name="chevron-down" className="size-6 rotate-90"/></button>
+                <button type="button" aria-label="Próxima foto" onClick={()=>setSelectedPhoto(index=>(index+1)%photos.length)} className="absolute right-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#10243b]/90 text-white shadow-md hover:bg-[#10243b] focus-visible:outline-2 focus-visible:outline-white"><Icon name="chevron-down" className="size-6 -rotate-90"/></button>
+                <span aria-live="polite" className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-[#10243b]/90 px-3 py-1 text-sm text-white">{selectedPhoto+1} / {photos.length}</span>
+              </>}
             </div>
             {photos.length > 1 && (
               <div className="mt-3 grid grid-cols-4 gap-3 sm:grid-cols-5 lg:grid-cols-6">
