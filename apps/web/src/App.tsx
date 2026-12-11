@@ -14,6 +14,7 @@ import PropertiesPage from "./components/PropertiesPage";
 import RecentProperties, {
   type PropertyPurposeFilter,
 } from "./components/RecentProperties";
+import HistoricoAtividadesPage from "./components/HistoricoAtividadesPage";
 import Sidebar, { type AdminSection } from "./components/Sidebar";
 import SettingsPage from "./components/SettingsPage";
 import Topbar from "./components/Topbar";
@@ -646,6 +647,8 @@ function AdminPanel({
             <ControleParcelasPage key={chaveNavegacao} destino={destinoNotificacao?.tipo === "PARCELA" ? destinoNotificacao : undefined}/>
           ) : activeSection === "categorias" ? (
             <CategoriesPage />
+          ) : activeSection === "historico" ? (
+            !admin.corretorId && <HistoricoAtividadesPage />
           ) : activeSection === "configuracoes" ? (
             <SettingsPage
               admin={admin}

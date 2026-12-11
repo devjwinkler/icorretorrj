@@ -98,6 +98,7 @@ function expectClearedSessionCookie(setCookieHeaders: string[] | undefined) {
 function createActiveSession() {
   return {
     id: "session-id",
+    adminId: ADMIN.id,
     csrfTokenHash: hashToken(CSRF_TOKEN),
     expiraEm: new Date("2099-01-01T00:00:00.000Z"),
     revogadaEm: null,
@@ -136,6 +137,7 @@ function expectSessionLookupOnce() {
     where: { tokenHash: hashToken(SESSION_TOKEN) },
     select: {
       id: true,
+      adminId: true,
       csrfTokenHash: true,
       expiraEm: true,
       revogadaEm: true,

@@ -577,3 +577,23 @@ model NotificacaoLeitura {
   @@id([adminId, chave])
   @@map("notificacoes_leituras")
 }
+
+model AtividadeAuditoria {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  atorId      String?  @map("ator_id") @db.Uuid
+  atorNome    String   @map("ator_nome") @db.VarChar(120)
+  atorTipo    String   @map("ator_tipo") @db.VarChar(20)
+  modulo      String   @db.VarChar(32)
+  acao        String   @db.VarChar(20)
+  registroId  String   @map("registro_id") @db.Uuid
+  registroTipo String  @map("registro_tipo") @db.VarChar(60)
+  registroNome String  @map("registro_nome") @db.VarChar(220)
+  alteracoes  Json
+  criadoEm    DateTime @default(now()) @map("criado_em")
+
+  @@index([criadoEm, id])
+  @@index([atorId, criadoEm])
+  @@index([modulo, criadoEm])
+  @@index([acao, criadoEm])
+  @@map("atividades_auditoria")
+}

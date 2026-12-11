@@ -8,6 +8,7 @@ import {
 } from "../config/auth.js";
 import { env } from "../config/env.js";
 import { csrfTokenCorrespondeAoHash } from "../lib/csrf.js";
+import { contextoAuditoria } from "../lib/auditoria-contexto.js";
 import { prisma } from "../lib/prisma.js";
 import {
   calculateSessionExpiration,
@@ -166,6 +167,7 @@ export const logoutController: RequestHandler = async (request, response) => {
       where: { tokenHash: hashToken(sessionToken) },
       select: {
         id: true,
+        adminId: true,
         csrfTokenHash: true,
         expiraEm: true,
         revogadaEm: true,
@@ -184,14 +186,14 @@ export const logoutController: RequestHandler = async (request, response) => {
       return;
     }
 
-    await prisma.sessao.updateMany({
+    await contextoAuditoria.run({ adminId: sessao.adminId, logout: true }, () => prisma.sessao.updateMany({
       where: {
         id: sessao.id,
         revogadaEm: null,
         expiraEm: { gt: now },
       },
       data: { revogadaEm: now },
-    });
+    }));
 
     concluirLogout(response);
   } catch {

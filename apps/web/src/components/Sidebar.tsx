@@ -14,6 +14,7 @@ export type AdminSection =
   | "categorias"
   | "parcelas"
   | "alugueis"
+  | "historico"
   | "configuracoes";
 
 interface SidebarProps {
@@ -43,6 +44,7 @@ const mainNavigation = [
 ] satisfies NavigationItem[];
 
 const preferenceNavigation = [
+  { label: "Histórico de atividades", icon: "clock", section: "historico" },
   { label: "Configurações", icon: "settings", section: "configuracoes" },
 ] satisfies NavigationItem[];
 

@@ -1,3 +1,4 @@
+import { restaurarContextoAuditoria } from "../middlewares/auth.middleware.js";
 import { Router } from "express";
 
 import {
@@ -50,6 +51,7 @@ imovelRoutes.post(
   requirePermissao("imoveis_criar"),
   requireCsrfToken,
   receberImagensDoImovel,
+  restaurarContextoAuditoria,
   criarImovelController,
 );
 imovelRoutes.post(
@@ -57,6 +59,7 @@ imovelRoutes.post(
   requirePermissao("imoveis_editar"),
   requireCsrfToken,
   receberFotosParaAdicionar,
+  restaurarContextoAuditoria,
   adicionarFotosImovelController,
 );
 imovelRoutes.put("/admin/imoveis/:id", requirePermissao("imoveis_editar"), requireCsrfToken, atualizarImovelController);

@@ -1,3 +1,4 @@
+import { restaurarContextoAuditoria } from "../middlewares/auth.middleware.js";
 import { Router } from "express";
 
 import {
@@ -26,6 +27,7 @@ logotipoImobiliariaRoutes.put(
   requireAuthenticatedAdmin,
   requireCsrfToken,
   receberLogotipoImobiliaria,
+  restaurarContextoAuditoria,
   salvarLogotipoController,
 );
 logotipoImobiliariaRoutes.delete(

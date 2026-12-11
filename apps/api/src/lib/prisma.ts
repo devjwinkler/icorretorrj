@@ -1,13 +1,15 @@
 import { PrismaClient } from "@prisma/client";
 
+import { comAuditoria } from "./auditoria-prisma.js";
 import { env } from "../config/env.js";
 
 const globalForPrisma = globalThis as typeof globalThis & {
   prisma?: PrismaClient;
 };
 
-export const prisma = globalForPrisma.prisma ?? new PrismaClient();
+const client = globalForPrisma.prisma ?? new PrismaClient();
+export const prisma = comAuditoria(client);
 
 if (env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
+  globalForPrisma.prisma = client;
 }

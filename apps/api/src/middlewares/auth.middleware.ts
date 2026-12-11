@@ -2,6 +2,7 @@ import type { RequestHandler } from "express";
 
 import { SESSION_COOKIE_NAME } from "../config/auth.js";
 import { prisma } from "../lib/prisma.js";
+import { contextoAuditoria } from "../lib/auditoria-contexto.js";
 import { hashToken } from "../lib/session.js";
 
 const INVALID_SESSION_MESSAGE = "Sessão inválida ou expirada.";
@@ -45,7 +46,7 @@ export const requireAuthenticatedUser: RequestHandler = async (request, response
       ...(sessao.admin.corretorId ? { corretorId: sessao.admin.corretorId, permissoes: sessao.admin.permissoes } : {}),
     };
 
-    next();
+    contextoAuditoria.run({ adminId: sessao.admin.id }, next);
   } catch {
     response.status(500).json({ message: INTERNAL_ERROR_MESSAGE });
   }
@@ -69,3 +70,10 @@ export function requirePermissao(permissao: string): RequestHandler {
     next();
   };
 }
+
+// Upload multipart pode atravessar callbacks de streams criados antes da
+// autenticação. Reestabelece o contexto usando a sessão já validada.
+export const restaurarContextoAuditoria: RequestHandler = (req, _res, next) => {
+  if (!req.authenticatedAdmin) { next(); return; }
+  contextoAuditoria.run({ adminId: req.authenticatedAdmin.id }, next);
+};
