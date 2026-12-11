@@ -7,7 +7,7 @@ import { hashToken } from "../lib/session.js";
 const INVALID_SESSION_MESSAGE = "Sessão inválida ou expirada.";
 const INTERNAL_ERROR_MESSAGE = "Não foi possível autenticar a requisição. Tente novamente.";
 
-export const requireAuthenticatedAdmin: RequestHandler = async (request, response, next) => {
+export const requireAuthenticatedUser: RequestHandler = async (request, response, next) => {
   const sessionToken = request.cookies[SESSION_COOKIE_NAME];
 
   if (typeof sessionToken !== "string" || sessionToken.length === 0) {
@@ -27,6 +27,8 @@ export const requireAuthenticatedAdmin: RequestHandler = async (request, respons
           select: {
             id: true,
             ativo: true,
+            corretorId: true,
+            permissoes: true,
           },
         },
       },
@@ -40,6 +42,7 @@ export const requireAuthenticatedAdmin: RequestHandler = async (request, respons
     request.authenticatedAdmin = {
       id: sessao.admin.id,
       sessionId: sessao.id,
+      ...(sessao.admin.corretorId ? { corretorId: sessao.admin.corretorId, permissoes: sessao.admin.permissoes } : {}),
     };
 
     next();
@@ -47,3 +50,22 @@ export const requireAuthenticatedAdmin: RequestHandler = async (request, respons
     response.status(500).json({ message: INTERNAL_ERROR_MESSAGE });
   }
 };
+
+export const requireAdmin: RequestHandler = (req,res,next) => {
+  if (!req.authenticatedAdmin || req.authenticatedAdmin.corretorId) {
+    res.status(403).json({message:"Acesso restrito a administradores."}); return;
+  }
+  next();
+};
+export const requireAuthenticatedAdmin: RequestHandler = (req,res,next) =>
+  requireAuthenticatedUser(req,res,() => requireAdmin(req,res,next));
+
+export function requirePermissao(permissao: string): RequestHandler {
+  return (req,res,next) => {
+    const conta=req.authenticatedAdmin;
+    if(!conta || (conta.corretorId && !conta.permissoes?.includes(permissao))) {
+      res.status(403).json({message:"Você não possui permissão para este recurso."}); return;
+    }
+    next();
+  };
+}

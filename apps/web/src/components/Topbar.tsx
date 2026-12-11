@@ -44,7 +44,7 @@ export default function Topbar({
         </button>
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-on-primary">
-            Painel administrativo
+            {admin.corretorId?"Painel do corretor":"Painel administrativo"}
           </p>
           <p className="mt-0.5 hidden text-xs text-on-primary sm:block">
             Gestão do portfólio imobiliário

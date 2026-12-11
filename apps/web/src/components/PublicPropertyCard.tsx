@@ -55,8 +55,8 @@ export default function PublicPropertyCard({
           <div className="flex items-start gap-1.5 text-xs font-medium text-slate-500">
             <Icon name="map-pin" className="mt-0.5 size-3.5 shrink-0 text-[#c69a45]" />
             <p className="min-w-0">
-              {property.logradouro?.trim() && <span className="font-semibold text-[#10243b]">{property.logradouro} · </span>}
-              {formatLocation(property)}
+              <span className="block">{formatLocation(property)}</span>
+              {property.logradouro?.trim() && <span className="block text-slate-500">{property.logradouro}</span>}
             </p>
           </div>
           <h3 className="mt-2 line-clamp-2 min-h-12 text-base font-semibold leading-6 text-[#10243b]">

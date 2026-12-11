@@ -51,6 +51,8 @@ export const loginController: RequestHandler = async (request, response) => {
         email: true,
         senhaHash: true,
         ativo: true,
+        corretorId: true,
+        permissoes: true,
       },
     });
 
@@ -93,6 +95,7 @@ export const loginController: RequestHandler = async (request, response) => {
           id: administrador.id,
           nome: administrador.nome,
           email: administrador.email,
+          ...(administrador.corretorId ? {corretorId: administrador.corretorId, permissoes: administrador.permissoes} : {}),
         },
         csrfToken,
       });
@@ -117,6 +120,8 @@ export const authenticatedAdminController: RequestHandler = async (request, resp
         nome: true,
         email: true,
         ativo: true,
+        corretorId: true,
+        permissoes: true,
       },
     });
 
@@ -130,6 +135,7 @@ export const authenticatedAdminController: RequestHandler = async (request, resp
         id: administrador.id,
         nome: administrador.nome,
         email: administrador.email,
+        ...(administrador.corretorId ? {corretorId: administrador.corretorId, permissoes: administrador.permissoes} : {}),
       },
     });
   } catch {

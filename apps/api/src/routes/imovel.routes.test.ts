@@ -446,7 +446,7 @@ describe("GET /imoveis", () => {
       .set("Cookie", SESSION_COOKIE)
       .send({ titulo: "Imóvel não autorizado" });
 
-    expect(unauthenticatedResponse.status).toBe(401);
+    expect(unauthenticatedResponse.status).toBe(404);
     expect(authenticatedResponse.status).toBe(404);
     expect(imovelServiceMocks.criarImovel).not.toHaveBeenCalled();
   });

@@ -1,10 +1,10 @@
 import { Router } from "express";
 import * as controller from "../controllers/plano-parcelas.controller.js";
-import { requireAuthenticatedAdmin } from "../middlewares/auth.middleware.js";
+import { requireAuthenticatedUser, requirePermissao } from "../middlewares/auth.middleware.js";
 import { requireCsrfToken } from "../middlewares/csrf.middleware.js";
 
 export const planoParcelasRoutes = Router();
-planoParcelasRoutes.use(requireAuthenticatedAdmin);
+planoParcelasRoutes.use(requireAuthenticatedUser, requirePermissao("parcelas"));
 planoParcelasRoutes.get("/", controller.listar);
 planoParcelasRoutes.get("/imoveis", controller.listarImoveis);
 planoParcelasRoutes.get("/:id", controller.detalhar);

@@ -1,10 +1,10 @@
 import { Router } from "express";
 import * as controller from "../controllers/aluguel.controller.js";
-import { requireAuthenticatedAdmin } from "../middlewares/auth.middleware.js";
+import { requireAuthenticatedUser, requirePermissao } from "../middlewares/auth.middleware.js";
 import { requireCsrfToken } from "../middlewares/csrf.middleware.js";
 
 export const aluguelRoutes = Router();
-aluguelRoutes.use(requireAuthenticatedAdmin);
+aluguelRoutes.use(requireAuthenticatedUser, requirePermissao("alugueis"));
 aluguelRoutes.use((_req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();

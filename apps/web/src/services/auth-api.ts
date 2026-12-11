@@ -17,6 +17,8 @@ export interface AuthenticatedAdmin {
   id: string;
   nome: string;
   email: string;
+  corretorId?: string;
+  permissoes?: string[];
 }
 
 export class AuthenticationError extends Error {
@@ -233,4 +235,12 @@ function isAuthenticatedAdmin(value: unknown): value is AuthenticatedAdmin {
     typeof value.nome === "string" &&
     typeof value.email === "string"
   );
+}
+
+export function temPermissao(conta:AuthenticatedAdmin,permissao:string):boolean {
+  return !conta.corretorId || !!conta.permissoes?.includes(permissao);
+}
+export function podeAcessar(conta:AuthenticatedAdmin,secao:string):boolean {
+  if(!conta.corretorId || secao==="dashboard")return true;
+  return ["imoveis","crm","financeiro","parcelas","alugueis"].includes(secao)&&temPermissao(conta,secao);
 }

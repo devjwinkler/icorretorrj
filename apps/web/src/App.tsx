@@ -19,6 +19,8 @@ import Topbar from "./components/Topbar";
 import type { PropertyListing } from "./data/properties.mock";
 import {
   AuthenticationError,
+  temPermissao,
+  podeAcessar,
   type AuthenticatedAdmin,
   getAuthenticatedAdmin,
   subscribeToSessionExpired,
@@ -196,6 +198,7 @@ function AdminPanel({
   }, [admin.id]);
 
   function navigateToSection(section: AdminSection) {
+    if(!podeAcessar(admin,section))return;
     if (section === "dashboard" && activeSection !== "dashboard") {
       setDashboardState({ status: "loading" });
       setRecentState({ status: "loading" });
@@ -214,7 +217,7 @@ function AdminPanel({
   }, [search]);
 
   useEffect(() => {
-    if (activeSection !== "dashboard") {
+    if (activeSection !== "dashboard" || !temPermissao(admin,"imoveis")) {
       return;
     }
 
@@ -265,10 +268,10 @@ function AdminPanel({
     return () => {
       active = false;
     };
-  }, [activeSection, dashboardReloadVersion]);
+  }, [activeSection, dashboardReloadVersion, admin]);
 
   useEffect(() => {
-    if (activeSection !== "dashboard" || dashboardState.status !== "ready") {
+    if (activeSection !== "dashboard" || !temPermissao(admin,"imoveis") || dashboardState.status !== "ready") {
       return;
     }
 
@@ -325,6 +328,7 @@ function AdminPanel({
     debouncedSearch,
     filter,
     recentReloadVersion,
+    admin,
   ]);
 
   const dashboardMetrics = useMemo<DashboardMetric[]>(() => {
@@ -449,7 +453,8 @@ function AdminPanel({
                 )}
               </section>
 
-              <DashboardGestao />
+              {!admin.corretorId&&<DashboardGestao />}
+              {!temPermissao(admin,"imoveis") ? <section className="rounded-xl border border-border bg-surface p-5"><h2 className="font-semibold">Bem-vindo, {admin.nome}</h2><p className="mt-2 text-sm text-muted-foreground">Selecione um recurso autorizado no menu.</p></section> : <>
               {dashboardState.status === "loading" ? (
                 <section
                   aria-label="Indicadores"
@@ -609,13 +614,15 @@ function AdminPanel({
                   </section>
                 </>
               )}
+              </>}
             </>
           ) : activeSection === "imoveis" ? (
             <PropertiesPage
+              canCreate={temPermissao(admin,"imoveis_criar")} canEdit={temPermissao(admin,"imoveis_editar")} canDelete={!admin.corretorId}
               onReauthenticate={onReauthenticate}
             />
           ) : activeSection === "crm" ? (
-            <CrmPage />
+            <CrmPage corretorId={admin.corretorId} comAgenda={temPermissao(admin,"agenda")}/>
           ) : activeSection === "financeiro" ? (
             <FinanceiroPage />
           ) : activeSection === "alugueis" ? (

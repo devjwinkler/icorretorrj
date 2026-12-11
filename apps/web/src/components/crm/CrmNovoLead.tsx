@@ -59,8 +59,8 @@ function Paginacao({ pagina, total, carregando, mudar }: {
   </div>;
 }
 
-export default function CrmNovoLead({ corretores, cancelar, salvo }: {
-  corretores: CorretorApi[]; cancelar: () => void; salvo: (lead: Lead) => void;
+export default function CrmNovoLead({ corretores, cancelar, salvo, corretorId }: {
+  corretorId?:string; corretores: CorretorApi[]; cancelar: () => void; salvo: (lead: Lead) => void;
 }) {
   const [modo, setModo] = useState<"novo" | "existente">("novo");
   const [nome, setNome] = useState("");
@@ -68,7 +68,7 @@ export default function CrmNovoLead({ corretores, cancelar, salvo }: {
   const [cpf, setCpf] = useState("");
   const [email, setEmail] = useState("");
   const [cliente, setCliente] = useState<Cliente | null>(null);
-  const [responsavel, setResponsavel] = useState("");
+  const [responsavel, setResponsavel] = useState(corretorId??"");
   const [origem, setOrigem] = useState("WHATSAPP");
   const [finalidade, setFinalidade] = useState("");
   const [imovel, setImovel] = useState<ImovelListagemApi | null>(null);
@@ -170,7 +170,7 @@ export default function CrmNovoLead({ corretores, cancelar, salvo }: {
         <section className="space-y-3 border-t border-border pt-5">
           <h3 className="font-semibold">Dados da oportunidade</h3>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className={label}>Responsável<select className={field} value={responsavel} onChange={e => setResponsavel(e.target.value)}><option value="">Sem responsável</option>{corretores.filter(c => c.ativo).map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
+            <label className={label}>Responsável<select disabled={!!corretorId} className={field} value={corretorId??responsavel} onChange={e => setResponsavel(e.target.value)}><option value="">Sem responsável</option>{corretores.filter(c => c.ativo || c.id===corretorId).map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
             <label className={label}>Origem<select className={field} value={origem} onChange={e => setOrigem(e.target.value)}><option value="WHATSAPP">WhatsApp</option><option value="INDICACAO">Indicação</option><option value="PRESENCIAL">Presencial</option><option value="OUTROS">Outros</option></select></label>
             <label className={label}>Finalidade<select className={field} disabled={!!imovel} value={imovel?.finalidade ?? finalidade} onChange={e => setFinalidade(e.target.value)}><option value="">Não definida</option><option value="VENDA">Venda</option><option value="ALUGUEL">Aluguel</option></select></label>
             <label className={label}>Orçamento<MaskedInput className={field} kind="currency" placeholder="R$ 0,00" value={orcamento} onValueChange={setOrcamento} /></label>

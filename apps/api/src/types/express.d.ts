@@ -10,6 +10,8 @@ declare global {
       authenticatedAdmin?: {
         id: string;
         sessionId: string;
+        corretorId?: string;
+        permissoes?: string[];
       };
       imagensImovel?: ValidatedImovelImage[];
       fotosImovelParaAdicionar?: ValidatedImovelImageFile[];

@@ -92,7 +92,7 @@ export default function SettingsPage({
         >
           Corretores
         </button>
-        <button type="button" aria-current={activeSection==="admins"?"page":undefined} onClick={()=>setActiveSection("admins")} className={`shrink-0 border-b-2 px-3 py-3 text-sm font-medium ${activeSection==="admins"?"border-primary text-primary":"border-transparent text-muted-foreground"}`}>Administradores</button>
+        <button type="button" aria-current={activeSection==="admins"?"page":undefined} onClick={()=>setActiveSection("admins")} className={`shrink-0 border-b-2 px-3 py-3 text-sm font-medium ${activeSection==="admins"?"border-primary text-primary":"border-transparent text-muted-foreground"}`}>Usuários e permissões</button>
       </nav>
       {activeSection==="admins"&&<AdministradoresSettingsPage admin={admin}/>}
 

@@ -1,5 +1,5 @@
 import {useEffect,useState} from "react";
-import type { AuthenticatedAdmin } from "../services/auth-api";
+import { podeAcessar, temPermissao, type AuthenticatedAdmin } from "../services/auth-api";
 import {crmRequest} from "../services/crm-api";
 import Icon, { type IconName } from "./Icon";
 import BrandLogo from "./BrandLogo";
@@ -96,7 +96,7 @@ function SidebarContent({
   admin,
 }: Pick<SidebarProps, "activeSection" | "onNavigate" | "onClose" | "logotipo" | "admin">) {
   const [pendentes,setPendentes]=useState(0);
-  useEffect(()=>{let ativo=true;const atualizar=()=>{void crmRequest<{total:number}>("/lembretes/pendentes").then(r=>{if(ativo)setPendentes(r.total);}).catch(()=>{});};atualizar();window.addEventListener("crm-lembretes",atualizar);return()=>{ativo=false;window.removeEventListener("crm-lembretes",atualizar);};},[activeSection]);
+  useEffect(()=>{if(!temPermissao(admin,"agenda"))return;let ativo=true;const atualizar=()=>{void crmRequest<{total:number}>("/lembretes/pendentes").then(r=>{if(ativo)setPendentes(r.total);}).catch(()=>{});};atualizar();window.addEventListener("crm-lembretes",atualizar);return()=>{ativo=false;window.removeEventListener("crm-lembretes",atualizar);};},[activeSection,admin]);
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-[84px] items-center gap-3 border-b border-on-primary/10 px-6">
@@ -132,7 +132,7 @@ function SidebarContent({
           Menu principal
         </p>
         <div className="space-y-1">
-          {mainNavigation.map((item) => (
+          {mainNavigation.filter(item=>podeAcessar(admin,item.section)).map((item) => (
             <NavigationButton
               key={item.section}
               item={item}
@@ -144,11 +144,11 @@ function SidebarContent({
           ))}
         </div>
 
-        <p className="mb-3 mt-9 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-subtle-foreground">
+        {!admin.corretorId&&<p className="mb-3 mt-9 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-subtle-foreground">
           Preferências
-        </p>
+        </p>}
         <div className="space-y-1">
-          {preferenceNavigation.map((item) => (
+          {preferenceNavigation.filter(item=>podeAcessar(admin,item.section)).map((item) => (
             <NavigationButton
               key={item.section}
               item={item}
@@ -168,7 +168,7 @@ function SidebarContent({
           </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-on-primary">{admin.nome}</p>
-            <p className="mt-0.5 truncate text-xs text-on-primary-muted">Administrador</p>
+            <p className="mt-0.5 truncate text-xs text-on-primary-muted">{admin.corretorId?"Corretor":"Administrador"}</p>
           </div>
           <span className="ml-auto size-2 rounded-full bg-success" />
         </div>
