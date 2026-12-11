@@ -5,10 +5,10 @@ export class CrmApiError extends Error {
     super(message);
   }
 }
-export async function crmRequest<T>(path:string,method="GET",body?:unknown):Promise<T>{
+export async function crmRequest<T>(path:string,method="GET",body?:unknown,area="crm"):Promise<T>{
  const csrf=getCsrfToken();
  if(method!=="GET"&&!csrf)throw new MissingCsrfTokenError();
- const response=await fetch(getApiBaseUrl()+"/admin/crm"+path,{method,credentials:"include",headers:method==="GET"?{}:{"content-type":"application/json","x-csrf-token":csrf!},body:body===undefined?undefined:JSON.stringify(body)});
+ const response=await fetch(getApiBaseUrl()+"/admin/"+area+path,{method,credentials:"include",headers:method==="GET"?{}:{"content-type":"application/json","x-csrf-token":csrf!},body:body===undefined?undefined:JSON.stringify(body)});
  if(!response.ok){handleUnauthorizedResponse(response,csrf);const data=await response.json().catch(()=>null);throw new CrmApiError(data?.message??"Não foi possível concluir a operação.", response.status, data?.codigo==="CLIENTE_DUPLICADO" && Array.isArray(data.candidatos) ? data.candidatos : []);}
  return response.status===204?undefined as T:await response.json() as T;
 }

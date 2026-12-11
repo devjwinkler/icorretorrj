@@ -59,7 +59,7 @@ export async function listarMensalidades(q: z.infer<typeof mensalidadesListaSche
   const r = calcular(repasses._sum);
   return { registros: registros.map(m => apresentar(m, hoje)), paginacao: { pagina: q.pagina, limite: q.limite, total },
     resumo: { situacoes:{EM_ABERTO:{quantidade:pend._count._all,valor:pend._sum.valorAluguel??zero},VENCIDA:{quantidade:venc._count._all,valor:venc._sum.valorAluguel??zero},PAGA:{quantidade:qtdPagas,valor:p.recebido}}, emAberto: abertos._sum.valorAluguel ?? zero, recebido: p.recebido, receita: p.receita,
-      repassePendente: r.recebido.minus(r.receita) },
+      repassePendente: r.recebido.minus(r.receita), repasseRealizado: p.recebido.minus(p.receita).minus(r.recebido.minus(r.receita)) },
   };
 }
 

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { financeiroRoutes } from "./financeiro.routes.js";
 
 import { crmRoutes } from "./crm.routes.js";
 import { aluguelRoutes } from "./aluguel.routes.js";
@@ -27,3 +28,4 @@ routes.use(categoriaRoutes);
 routes.use(corretorRoutes);
 
 routes.use("/admin/crm", crmRoutes);
+routes.use("/admin/financeiro", financeiroRoutes);

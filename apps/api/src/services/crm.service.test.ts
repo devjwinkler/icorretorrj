@@ -107,3 +107,12 @@ describe("Exclusão no CRM", () => {
     await expect(excluirCliente(clienteId)).rejects.toMatchObject({status:404});
   });
 });
+
+describe("identificação de lead",()=>{
+ it("não sobrescreve cliente já vinculado",async()=>{
+  const {identificarLead}=await import("./crm.service.js");
+  const lead=tx.lead as typeof tx.lead & {findUnique:ReturnType<typeof vi.fn>};
+  lead.findUnique=vi.fn().mockResolvedValue({id:"lead",clienteId});
+  await expect(identificarLead("lead",{clienteId},adminId)).rejects.toMatchObject({status:409});
+ });
+});
