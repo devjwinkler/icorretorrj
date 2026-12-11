@@ -8,4 +8,6 @@ export interface Resumo {
 }
 export interface Dashboard {atual:Resumo; meses:Resumo[]; dias:Resumo[]; avisos:{despesasVencidas:number;aguardando:number;hojeVisitas:number}}
 export interface Despesa {id:string;descricao:string;categoria:string;valor:string;vencimento:string;vencimentoOriginal:string;recorrente:boolean;situacao:string;pagamento:{id:string;pagaEm:string}|null}
-export interface Lancamentos {despesas:Despesa[];receitas:{id:string;descricao:string;valor:string;recebidaEm:string}[];comissoes:{id:string;comissao:string;tituloImovel:string|null;cliente:{nome:string}|null}[]}
+export interface Receita {id:string;descricao:string;valor:string;recebidaEm:string;tipo:string}
+export interface Pagamento {id:string;descricao:string;categoria:string;valor:string;pagaEm:string}
+export interface Lancamentos {taxas:Receita[];pagamentos:Pagamento[];resumo:{receitas:string;despesas:string;pendentes:string;resultado:string};despesas:Despesa[];receitas:Receita[];comissoes:{id:string;comissao:string;tituloImovel:string|null;cliente:{nome:string}|null}[]}
