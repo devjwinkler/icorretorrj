@@ -52,11 +52,13 @@ export default function PublicPropertyCard({
           </span>
         </div>
         <div className="p-5">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-            <Icon name="map-pin" className="size-3.5 text-[#c69a45]" />
-            <span className="truncate">{formatLocation(property)}</span>
-          </p>
-          {property.logradouro?.trim() && <p className="mt-2 break-words text-sm font-semibold text-[#10243b]">{property.logradouro}</p>}
+          <div className="flex items-start gap-1.5 text-xs font-medium text-slate-500">
+            <Icon name="map-pin" className="mt-0.5 size-3.5 shrink-0 text-[#c69a45]" />
+            <p className="min-w-0">
+              {property.logradouro?.trim() && <span className="font-semibold text-[#10243b]">{property.logradouro} · </span>}
+              {formatLocation(property)}
+            </p>
+          </div>
           <h3 className="mt-2 line-clamp-2 min-h-12 text-base font-semibold leading-6 text-[#10243b]">
             {property.titulo}
           </h3>

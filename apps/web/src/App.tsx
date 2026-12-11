@@ -111,6 +111,7 @@ function mapearImovelDoDashboard(imovel: ImovelListagemApi): PropertyListing {
 
 function formatDashboardDate(date: Date): string {
   return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -393,6 +394,7 @@ function AdminPanel({
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Sidebar
+        admin={admin}
         isOpen={sidebarOpen}
         activeSection={activeSection}
         onNavigate={navigateToSection}
@@ -624,6 +626,7 @@ function AdminPanel({
             <CategoriesPage />
           ) : activeSection === "configuracoes" ? (
             <SettingsPage
+              admin={admin}
               logotipo={logotipo}
               onLogotipoChange={onLogotipoChange}
             />
