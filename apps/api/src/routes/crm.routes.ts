@@ -6,6 +6,8 @@ import { requireCsrfToken } from "../middlewares/csrf.middleware.js";
 import * as s from "../schemas/crm.schema.js";
 import * as agenda from "../services/crm-agenda.service.js";
 import * as crm from "../services/crm.service.js";
+import * as busca from "../services/crm-busca.service.js";
+import { consultaPerfilSchema, perfilBuscaSchema } from "../schemas/crm-busca.schema.js";
 
 const temAgenda=(req:Parameters<RequestHandler>[0])=>!req.authenticatedAdmin?.corretorId||!!req.authenticatedAdmin.permissoes?.includes("agenda");
 export const crmRoutes=Router();
@@ -53,4 +55,15 @@ crmRoutes.get("/lembretes/pendentes",requirePermissao("agenda"),run(async(req,re
 crmRoutes.post("/leads/:id/cliente", requireCsrfToken, run(async (req, res) => {
   const dados = z.union([z.strictObject({ cliente: s.clienteSchema }), z.strictObject({ clienteId: s.idSchema })]).parse(req.body);
   res.json({ lead: await crm.identificarLead(s.idSchema.parse(req.params.id), dados, req.authenticatedAdmin!.id,req.authenticatedAdmin!.corretorId,temAgenda(req)) });
+}));
+
+crmRoutes.get("/leads/:id/perfil-busca", requirePermissao("imoveis"), run(async (req,res) => {
+  res.json(await busca.obterPerfilBusca(s.idSchema.parse(req.params.id), req.authenticatedAdmin!.corretorId));
+}));
+crmRoutes.patch("/leads/:id/perfil-busca", requirePermissao("imoveis"), requireCsrfToken, run(async (req,res) => {
+  res.json(await busca.salvarPerfilBusca(s.idSchema.parse(req.params.id), perfilBuscaSchema.parse(req.body), req.authenticatedAdmin!.corretorId));
+}));
+crmRoutes.post("/leads/:id/imoveis-compativeis", requirePermissao("imoveis"), requireCsrfToken, run(async (req,res) => {
+  const { perfil, pagina } = consultaPerfilSchema.parse(req.body);
+  res.json(await busca.buscarImoveisCompativeis(s.idSchema.parse(req.params.id), perfil, pagina, req.authenticatedAdmin!.corretorId));
 }));

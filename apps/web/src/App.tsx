@@ -622,7 +622,7 @@ function AdminPanel({
               onReauthenticate={onReauthenticate}
             />
           ) : activeSection === "crm" ? (
-            <CrmPage corretorId={admin.corretorId} comAgenda={temPermissao(admin,"agenda")}/>
+            <CrmPage corretorId={admin.corretorId} comAgenda={temPermissao(admin,"agenda")} comImoveis={temPermissao(admin,"imoveis")}/>
           ) : activeSection === "financeiro" ? (
             <FinanceiroPage />
           ) : activeSection === "alugueis" ? (

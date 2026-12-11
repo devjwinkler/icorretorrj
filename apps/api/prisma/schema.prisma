@@ -277,6 +277,7 @@ model Lead {
   etapa CrmEtapa @default(NOVO_LEAD)
   orcamento Decimal? @db.Decimal(14, 2)
   bairrosInteresse String? @map("bairros_interesse") @db.VarChar(500)
+  perfilBusca Json? @map("perfil_busca")
   motivoPerda String? @map("motivo_perda") @db.VarChar(500)
   valorNegociado Decimal? @map("valor_negociado") @db.Decimal(14, 2)
   comissao Decimal? @db.Decimal(14, 2)
