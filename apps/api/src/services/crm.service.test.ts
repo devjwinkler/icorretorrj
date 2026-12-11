@@ -1,20 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@prisma/client";
-import { criarLead, criarCliente, ClienteDuplicadoError } from "./crm.service.js";
+import { criarLead, criarCliente, ClienteDuplicadoError, excluirCliente, excluirLead } from "./crm.service.js";
 import { leadCreateSchema } from "../schemas/crm.schema.js";
 
 const { tx, transaction } = vi.hoisted(() => {
   const tx = {
-    cliente: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn() },
+    cliente: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
     corretor: { findFirst: vi.fn() },
     imovel: { findUnique: vi.fn() },
-    lead: { create: vi.fn() },
+    lead: { create: vi.fn(), deleteMany: vi.fn() },
     leadHistorico: { create: vi.fn() },
   };
   const transaction = vi.fn((fn: (t: typeof tx) => unknown, _opcoes: unknown) => fn(tx));
   return { tx, transaction };
 });
-vi.mock("../lib/prisma.js", () => ({ prisma: { $transaction: transaction } }));
+vi.mock("../lib/prisma.js", () => ({ prisma: { $transaction: transaction, cliente: tx.cliente, lead: tx.lead } }));
 const clienteId = "12345678-1234-4234-8234-123456789abc";
 const imovelId = "22345678-1234-4234-8234-123456789abc";
 const cliente = { nome: "Cliente teste", whatsapp: "+55 21 99999-9999" };
@@ -80,5 +80,30 @@ describe("CRM — cadastro integrado", () => {
     tx.leadHistorico.create.mockRejectedValueOnce(new Error("falha de teste"));
     await expect(criarLead(leadCreateSchema.parse({ cliente, origem: "WHATSAPP" }), adminId)).rejects.toThrow("falha de teste");
     expect(transaction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Exclusão no CRM", () => {
+  beforeEach(() => vi.resetAllMocks());
+  it("exclui somente o lead, preservando o cliente", async () => {
+    tx.lead.deleteMany.mockResolvedValue({count:1});
+    await excluirLead("lead");
+    expect(tx.lead.deleteMany).toHaveBeenCalledWith({where:{id:"lead"}});
+    expect(tx.cliente.deleteMany).not.toHaveBeenCalled();
+  });
+  it("exclui cliente sem oportunidades", async () => {
+    tx.cliente.deleteMany.mockResolvedValue({count:1});
+    await excluirCliente(clienteId);
+    expect(tx.cliente.deleteMany).toHaveBeenCalledWith({where:{id:clienteId}});
+    expect(tx.lead.deleteMany).not.toHaveBeenCalled();
+  });
+  it("bloqueia exclusão quando há oportunidades vinculadas", async () => {
+    tx.cliente.deleteMany.mockRejectedValue(new Prisma.PrismaClientKnownRequestError("FK", {code:"P2003",clientVersion:"6.19.2"}));
+    await expect(excluirCliente(clienteId)).rejects.toMatchObject({status:409});
+    expect(tx.lead.deleteMany).not.toHaveBeenCalled();
+  });
+  it("informa cliente não encontrado", async () => {
+    tx.cliente.deleteMany.mockResolvedValue({count:0});
+    await expect(excluirCliente(clienteId)).rejects.toMatchObject({status:404});
   });
 });

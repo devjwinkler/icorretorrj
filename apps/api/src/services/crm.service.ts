@@ -127,3 +127,16 @@ export async function excluirLead(id:string) {
   const r=await prisma.lead.deleteMany({where:{id}});
   if(!r.count) throw notFound();
 }
+
+// A chave estrangeira RESTRICT protege também contra vínculos criados em paralelo.
+export async function excluirCliente(id: string) {
+  try {
+    const resultado = await prisma.cliente.deleteMany({ where: { id } });
+    if (!resultado.count) throw notFound();
+  } catch (erro) {
+    if (erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === "P2003") {
+      throw new CrmError(409, "Este cliente possui oportunidades vinculadas. Exclua essas oportunidades antes de excluir o cadastro.");
+    }
+    throw erro;
+  }
+}

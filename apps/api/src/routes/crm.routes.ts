@@ -29,6 +29,7 @@ const clienteLista=s.listaSchema.pick({busca:true,pagina:true,limite:true});
 crmRoutes.get("/clientes",run(async(req,res)=>{const f=clienteLista.parse(req.query);res.json(await crm.listarClientes(f.busca??"",f.pagina,f.limite));}));
 crmRoutes.post("/clientes",requireCsrfToken,run(async(req,res)=>{res.status(201).json({cliente:await crm.criarCliente(s.clienteSchema.parse(req.body))});}));
 crmRoutes.patch("/clientes/:id",requireCsrfToken,run(async(req,res)=>{res.json({cliente:await crm.editarCliente(s.idSchema.parse(req.params.id),s.clientePatchSchema.parse(req.body))});}));
+crmRoutes.delete("/clientes/:id",requireCsrfToken,run(async(req,res)=>{await crm.excluirCliente(s.idSchema.parse(req.params.id));res.status(204).end();}));
 crmRoutes.get("/leads",run(async(req,res)=>{res.json(await crm.listarLeads(s.listaSchema.parse(req.query)));}));
 crmRoutes.post("/leads",requireCsrfToken,run(async(req,res)=>{res.status(201).json({lead:await crm.criarLead(s.leadCreateSchema.parse(req.body),req.authenticatedAdmin!.id)});}));
 crmRoutes.get("/leads/:id",run(async(req,res)=>{res.json({lead:await crm.detalheLead(s.idSchema.parse(req.params.id))});}));

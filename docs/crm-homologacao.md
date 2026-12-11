@@ -7,7 +7,7 @@ Após aplicar a migration em ambiente de teste, conectar ao banco correto como p
 ```sql
 \set runtime_role icorretor_user
 BEGIN;
-GRANT SELECT, INSERT, UPDATE ON TABLE public.clientes TO :"runtime_role";
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.clientes TO :"runtime_role";
 GRANT SELECT, INSERT ON TABLE public.lead_historicos TO :"runtime_role";
 GRANT SELECT, INSERT, UPDATE ON TABLE public.lead_visitas TO :"runtime_role";
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.lead_lembretes TO :"runtime_role";
@@ -29,5 +29,5 @@ Verificar também as permissões preexistentes em leads e corretores. Não conce
 - Testar migration com leads legados, inclusive contato geral e status CONCLUIDO.
 - Conferir autenticação, CSRF, captação pública, idempotência e rodízio.
 - Conferir duplicidades, cadastro manual, fechamento, visitas, lembretes e indicadores.
-- Conferir exclusão de lead e registros dependentes.
+- Conferir exclusão de lead e registros dependentes, preservando o cliente; excluir clientes sem leads e rejeitar exclusão de clientes vinculados.
 - Confirmar que runtime não possui privilégios administrativos.
