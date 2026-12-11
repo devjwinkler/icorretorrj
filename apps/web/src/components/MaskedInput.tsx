@@ -226,6 +226,7 @@ export function MaskedInput({
     onBeforeInput?.(event);
     if (event.defaultPrevented) return;
 
+    if (kind === "currency") return; // A exclusão monetária tem listener nativo abaixo.
     const inputEvent = event.nativeEvent;
     const inputType = inputEvent.inputType;
     if (typeof inputType !== "string" || !inputType.startsWith("delete")) return;
@@ -249,7 +250,6 @@ export function MaskedInput({
       : "forward";
     const changed = deleteMaskCharacter(kind, input.value, start, direction);
     if (!changed) {
-      if (kind === "currency") event.preventDefault();
       return;
     }
 
@@ -257,6 +257,29 @@ export function MaskedInput({
     const caretOffset = countMaskCharacters(kind, changed.value, changed.caret);
     updateValue(changed.value, caretOffset, caretOffset);
   };
+
+  useEffect(() => {
+    if (kind !== "currency") return;
+    const input = inputRef.current;
+    if (!input) return;
+    const excluir = (event: Event) => {
+      const native = event as InputEvent;
+      if (!native.cancelable || native.defaultPrevented || !native.inputType?.startsWith("delete")) return;
+      const start = input.selectionStart ?? 0, end = input.selectionEnd ?? start;
+      // Recorte preserva o comportamento nativo da área de transferência.
+      if (native.inputType === "deleteByCut") return;
+      const changed = start !== end
+        ? deleteMaskSelection(kind, input.value, start, end)
+        : deleteMaskCharacter(kind, input.value, start, native.inputType.includes("Backward") ? "backward" : "forward");
+      native.preventDefault();
+      if (changed) {
+        const offset = countMaskCharacters(kind, changed.value, changed.caret);
+        updateValue(changed.value, offset, offset);
+      }
+    };
+    input.addEventListener("beforeinput", excluir);
+    return () => input.removeEventListener("beforeinput", excluir);
+  });
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);

@@ -85,7 +85,7 @@ function NavigationButton({
         }`}
       />
       {item.label}
-      {item.section==="crm"&&pendentes>0&&<span className="ml-auto rounded-full bg-highlight px-2 text-xs text-primary-strong" aria-label={pendentes+" lembretes pendentes"}>{pendentes}</span>}
+      {(item.section==="crm"||item.section==="agenda")&&pendentes>0&&<span className="ml-auto rounded-full bg-highlight px-2 text-xs text-primary-strong" aria-label={pendentes+" lembretes pendentes"}>{pendentes}</span>}
     </button>
   );
 }
@@ -97,8 +97,8 @@ function SidebarContent({
   logotipo,
   admin,
 }: Pick<SidebarProps, "activeSection" | "onNavigate" | "onClose" | "logotipo" | "admin">) {
-  const [pendentes,setPendentes]=useState(0);
-  useEffect(()=>{if(!temPermissao(admin,"agenda"))return;let ativo=true;const atualizar=()=>{void crmRequest<{total:number}>("/lembretes/pendentes").then(r=>{if(ativo)setPendentes(r.total);}).catch(()=>{});};atualizar();window.addEventListener("crm-lembretes",atualizar);return()=>{ativo=false;window.removeEventListener("crm-lembretes",atualizar);};},[activeSection,admin]);
+  const [pendentes,setPendentes]=useState(0),[pendentesAgenda,setPendentesAgenda]=useState(0);
+  useEffect(()=>{if(!temPermissao(admin,"agenda"))return;let ativo=true;const atualizar=()=>{void crmRequest<{total:number;totalAgenda?:number}>("/lembretes/pendentes").then(r=>{if(ativo){setPendentes(r.total);setPendentesAgenda(r.totalAgenda??r.total);}}).catch(()=>{});};atualizar();window.addEventListener("crm-lembretes",atualizar);return()=>{ativo=false;window.removeEventListener("crm-lembretes",atualizar);};},[activeSection,admin]);
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-[84px] items-center gap-3 border-b border-on-primary/10 px-6">
@@ -138,7 +138,7 @@ function SidebarContent({
             <NavigationButton
               key={item.section}
               item={item}
-              pendentes={pendentes}
+              pendentes={item.section==="agenda"?pendentesAgenda:pendentes}
               activeSection={activeSection}
               onNavigate={onNavigate}
               onClose={onClose}
@@ -154,7 +154,7 @@ function SidebarContent({
             <NavigationButton
               key={item.section}
               item={item}
-              pendentes={pendentes}
+              pendentes={0}
               activeSection={activeSection}
               onNavigate={onNavigate}
               onClose={onClose}

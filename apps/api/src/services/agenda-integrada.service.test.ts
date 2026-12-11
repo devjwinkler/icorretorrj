@@ -87,6 +87,13 @@ describe("agenda integrada",()=>{
     expect(tx.agendaCompromisso.findFirst).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({corretorId:null,adminId:id})}));
     expect(tx.leadVisita.findFirst).not.toHaveBeenCalled();
   });
+  it("cria lembrete livre, sem lead e sem bloquear outros compromissos",async()=>{
+    const livre=compromissoSchema.parse({...dados,tipo:"LEMBRETE",titulo:"Ligar para cliente",fim:"2026-12-11T13:01:00Z"});
+    expect(await salvarCompromisso(livre,corretor)).toEqual({compromisso:{id},conflito:false});
+    expect(tx.agendaCompromisso.create).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({tipo:"LEMBRETE",corretorId,adminId:id})}));
+    expect(tx.agendaCompromisso.findFirst).not.toHaveBeenCalled();
+    expect(tx.leadVisita.findFirst).not.toHaveBeenCalled();
+  });
   it("rejeita períodos inválidos e campos não permitidos",()=>{
     expect(compromissoSchema.safeParse({...dados,fim:dados.inicio}).success).toBe(false);
     expect(compromissoSchema.safeParse({...dados,tipo:"VISITA"}).success).toBe(false);

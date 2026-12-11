@@ -13,7 +13,7 @@ const mocks=vi.hoisted(()=>{
   const sessao={findUnique:vi.fn(),findFirst:vi.fn()};
   const leadVisita={findMany:vi.fn()};
   const leadLembrete={count:vi.fn(),findMany:vi.fn()};
-  const agendaCompromisso={findMany:vi.fn(),findUnique:vi.fn(),create:vi.fn(),update:vi.fn()};
+  const agendaCompromisso={count:vi.fn(),findMany:vi.fn(),findUnique:vi.fn(),create:vi.fn(),update:vi.fn()};
   const admin={findMany:vi.fn(),findUnique:vi.fn()};
   const imovel={findMany:vi.fn(),count:vi.fn()};
   const tx={lead,cliente,leadVisita,leadLembrete,admin,sessao,imovel,agendaCompromisso};
@@ -29,7 +29,7 @@ beforeEach(()=>{
   mocks.sessao.findFirst.mockResolvedValue({expiraEm:new Date(Date.now()+60000),revogadaEm:null,csrfTokenHash:hashToken("csrf")});
   mocks.lead.findMany.mockResolvedValue([]);mocks.lead.count.mockResolvedValue(0);
   mocks.cliente.findMany.mockResolvedValue([]);mocks.cliente.count.mockResolvedValue(0);
-  mocks.leadVisita.findMany.mockResolvedValue([]);mocks.leadLembrete.count.mockResolvedValue(0);
+  mocks.leadVisita.findMany.mockResolvedValue([]);mocks.leadLembrete.count.mockResolvedValue(0);mocks.agendaCompromisso.count.mockResolvedValue(0);
   mocks.leadLembrete.findMany.mockResolvedValue([]);mocks.agendaCompromisso.findMany.mockResolvedValue([]);
 });
 describe("autorização de corretores — API real",()=>{
@@ -70,7 +70,11 @@ describe("autorização de corretores — API real",()=>{
     const p=new URLSearchParams({inicio:"2026-12-01T00:00:00Z",fim:"2027-01-01T00:00:00Z"});
     expect((await auth(request(app).get("/admin/crm/visitas?"+p))).status).toBe(200);
     expect(mocks.leadVisita.findMany).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({corretorId,lead:{responsavelId:corretorId}})}));
-    expect((await auth(request(app).get("/admin/crm/lembretes/pendentes"))).status).toBe(200);
+    mocks.leadLembrete.count.mockResolvedValue(2);mocks.agendaCompromisso.count.mockResolvedValue(3);
+    const pendentes=await auth(request(app).get("/admin/crm/lembretes/pendentes"));
+    expect(pendentes.status).toBe(200);
+    expect(pendentes.body).toEqual({total:2,totalAgenda:5});
+    expect(mocks.agendaCompromisso.count).toHaveBeenCalledWith({where:{tipo:"LEMBRETE",status:"AGENDADO",corretorId}});
     expect(mocks.leadLembrete.count).toHaveBeenCalledWith({where:{concluidoEm:null,lead:{responsavelId:corretorId}}});
   });
   it("nega acesso ao CRM sem permissão mesmo com sessão válida",async()=>{

@@ -2,7 +2,7 @@ import { crmRequest } from "./crm-api";
 
 export type PessoaAgenda = { id: string; nome: string };
 export type LeadAgenda = { id: string; responsavelId: string | null; tituloImovel: string | null; cliente: { nome: string } | null; responsavel: PessoaAgenda | null };
-export type TipoCompromisso = "REUNIAO" | "PESSOAL";
+export type TipoCompromisso = "REUNIAO" | "PESSOAL" | "LEMBRETE";
 export type SituacaoCompromisso = "AGENDADO" | "CONCLUIDO" | "CANCELADO";
 export type CompromissoDados = {
   titulo: string; tipo: TipoCompromisso; corretorId: string | null; inicio: string; fim: string;
@@ -17,8 +17,8 @@ export type LembreteAgenda = { id: string; leadId: string; titulo: string; descr
 export type AgendaDados = { visitas: VisitaAgenda[]; lembretes: LembreteAgenda[]; compromissos: Compromisso[] };
 export type EventoAgenda =
   | { tipo: "VISITA"; id: string; titulo: string; inicio: string; fim: string; responsavel: string; status: string; registro: VisitaAgenda }
-  | { tipo: "LEMBRETE"; id: string; titulo: string; inicio: string; fim: null; responsavel: string; status: string; registro: LembreteAgenda }
-  | { tipo: TipoCompromisso; id: string; titulo: string; inicio: string; fim: string; responsavel: string; status: string; registro: Compromisso };
+  | { tipo: "LEMBRETE"; id: string; titulo: string; inicio: string; fim: null; responsavel: string; status: string; registro: LembreteAgenda | Compromisso }
+  | { tipo: Exclude<TipoCompromisso, "LEMBRETE">; id: string; titulo: string; inicio: string; fim: string; responsavel: string; status: string; registro: Compromisso };
 
 export function consultarAgenda(inicio: string, fim: string, corretorId?: string) {
   return crmRequest<AgendaDados>("/agenda-integrada?" + new URLSearchParams({ inicio, fim, ...(corretorId ? {corretorId} : {}) }));
@@ -33,7 +33,10 @@ export function eventosAgenda(d: AgendaDados): EventoAgenda[] {
       tipo:"LEMBRETE", id:l.id, titulo:l.titulo, inicio:l.prazo, fim:null,
       responsavel:l.lead.responsavel?.nome ?? "Sem corretor", status:l.concluidoEm?"CONCLUIDO":"PENDENTE", registro:l,
     })),
-    ...d.compromissos.map((c): EventoAgenda => ({
+    ...d.compromissos.map((c): EventoAgenda => c.tipo==="LEMBRETE" ? ({
+      tipo:"LEMBRETE", id:c.id, titulo:c.titulo, inicio:c.inicio, fim:null,
+      responsavel:c.corretor?.nome ?? c.admin.nome, status:c.status==="AGENDADO"?"PENDENTE":c.status, registro:c,
+    }) : ({
       tipo:c.tipo, id:c.id, titulo:c.titulo, inicio:c.inicio, fim:c.fim,
       responsavel:c.corretor?.nome ?? c.admin.nome, status:c.status, registro:c,
     })),

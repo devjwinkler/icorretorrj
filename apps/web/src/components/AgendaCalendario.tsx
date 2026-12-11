@@ -19,9 +19,9 @@ const horaEvento = (e:EventoAgenda) => horario(e.inicio)+(e.fim?" – "+horario(
 const chave = (e:EventoAgenda)=>e.tipo+":"+e.id;
 
 function EventoCard({evento, selecionar, compacto=false,grade=false}:{evento:EventoAgenda;selecionar:()=>void;compacto?:boolean;grade?:boolean}) {
-  return <button type="button" onClick={selecionar} aria-label={evento.titulo+", "+horaEvento(evento)+", "+nomesStatus[evento.status]} className={`block w-full min-w-0 rounded-md border-l-4 p-2 text-left text-xs leading-tight hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 ${coresTipo[evento.tipo]} ${encerrado(evento)?"opacity-65":""} ${grade?"h-full overflow-hidden !p-1.5":""}`}>
-    <span className="block font-semibold truncate">{compacto&&!grade?horario(evento.inicio)+" · ":""}{evento.titulo}</span>
-    {grade&&<span className="block truncate">{horaEvento(evento)}</span>}
+  return <button type="button" onClick={selecionar} title={evento.titulo+" · "+horaEvento(evento)+" · "+evento.responsavel+" · "+nomesStatus[evento.status]} aria-label={evento.titulo+", "+horaEvento(evento)+", "+nomesStatus[evento.status]} className={`block w-full min-w-0 rounded-md border-l-4 p-2 text-left text-xs leading-tight hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 ${coresTipo[evento.tipo]} ${encerrado(evento)?"opacity-65":""} ${grade?"h-full overflow-hidden !px-1 !py-0.5 !text-[10px] !leading-[12px]":""}`}>
+    {grade&&<span className="block whitespace-nowrap">{horaEvento(evento)}</span>}
+    <span className={"block font-semibold "+(compacto?"truncate":"break-words")}>{compacto&&!grade?horario(evento.inicio)+" · ":""}{evento.titulo}</span>
     {!compacto&&<><span className="block mt-1">{horaEvento(evento)} · {nomesStatus[evento.status]}</span><span className="block mt-1 truncate">{evento.responsavel}</span></>}
   </button>;
 }
@@ -67,12 +67,15 @@ export default function AgendaCalendario({dias,modo,eventos,hoje,mes,selecionar,
   const todos=layout.flatMap(d=>d.items);
   const primeiraHora=Math.min(8,...todos.map(e=>Math.floor(e.ini/60)));
   const ultimaHora=Math.max(18,...todos.map(e=>Math.ceil(e.fim/60)));
-  const escala=1.35, altura=(ultimaHora-primeiraHora)*60*escala;
-  return <><div className="space-y-4 lg:hidden">{porDia.map(({dia,eventos:lista})=><section key={dia} className="space-y-2 border-b border-border pb-3"><button type="button" className="font-semibold capitalize text-sm" onClick={()=>abrirDia(dia)}>{dataCivil(dia,{weekday:"long",day:"numeric",month:"short"})}</button>{lista.length?lista.map(e=><EventoCard key={chave(e)} evento={e} selecionar={()=>selecionar(e)}/>):<p className="text-xs text-muted-foreground">Sem compromissos.</p>}</section>)}</div><div className="hidden overflow-x-auto rounded-xl border border-border lg:block"><div className="min-w-[900px]">
-    <div className="grid grid-cols-[52px_repeat(7,minmax(0,1fr))] border-b border-border bg-surface-muted">
+  const escala=1.35, altura=(ultimaHora-primeiraHora)*60*escala+28;
+  const larguras=layout.map(d=>Math.max(116,Math.max(1,...d.items.map(item=>item.total))*96));
+  const minWidth=Math.max(900,52+larguras.reduce((a,b)=>a+b,0));
+  const gridTemplateColumns="52px "+larguras.map(w=>"minmax("+w+"px,1fr)").join(" ");
+  return <><div className="space-y-4 lg:hidden">{porDia.map(({dia,eventos:lista})=><section key={dia} className="space-y-2 border-b border-border pb-3"><button type="button" className="font-semibold capitalize text-sm" onClick={()=>abrirDia(dia)}>{dataCivil(dia,{weekday:"long",day:"numeric",month:"short"})}</button>{lista.length?lista.map(e=><EventoCard key={chave(e)} evento={e} selecionar={()=>selecionar(e)}/>):<p className="text-xs text-muted-foreground">Sem compromissos.</p>}</section>)}</div><div className="hidden overflow-x-auto rounded-xl border border-border lg:block"><div style={{minWidth}}>
+    <div className="grid border-b border-border bg-surface-muted" style={{gridTemplateColumns}}>
       <div/>{dias.map(d=><button key={d} type="button" onClick={()=>abrirDia(d)} className={`border-l border-border p-2 text-sm font-medium ${d===hoje?"bg-primary text-on-primary":""}`}>{dataCivil(d,{weekday:"short",day:"2-digit",month:"2-digit"})}</button>)}
     </div>
-    <div className="grid grid-cols-[52px_repeat(7,minmax(0,1fr))]" style={{height:altura}}>
+    <div className="grid" style={{height:altura,gridTemplateColumns}}>
       <div className="relative text-xs text-muted-foreground">{Array.from({length:ultimaHora-primeiraHora},(_,i)=><span key={i} className="absolute right-2" style={{top:i*60*escala}}>{String(primeiraHora+i).padStart(2,"0")}:00</span>)}</div>
       {layout.map(({dia,items})=><div key={dia} className="relative border-l border-border">
         {Array.from({length:ultimaHora-primeiraHora},(_,i)=><div key={i} className="absolute w-full border-t border-border" style={{top:i*60*escala}}/>)}

@@ -30,7 +30,7 @@ export async function listarAgendaIntegrada(p: AgendaPeriodo, conta: Conta) {
       orderBy: [{ prazo: "asc" }, { id: "asc" }], take: LIMITE + 1,
     }),
     prisma.agendaCompromisso.findMany({
-      where: { ...periodo, ...(corretorId ? { corretorId } : {}) },
+      where: { OR: [{ ...periodo, tipo: { not: "LEMBRETE" } }, { tipo: "LEMBRETE", inicio: { gte: new Date(p.inicio), lt: new Date(p.fim) } }], ...(corretorId ? { corretorId } : {}) },
       select: selecaoCompromisso, orderBy: [{ inicio: "asc" }, { id: "asc" }], take: LIMITE + 1,
     }),
   ]);
@@ -57,9 +57,9 @@ export async function salvarCompromisso(d: CompromissoInput, conta: Conta, id?: 
     const escopo = d.corretorId ? { corretorId: d.corretorId } : { corretorId: null, adminId };
     const periodo = { inicio: { lt: fim }, fim: { gt: inicio } };
     let conflito = false;
-    if (d.status === "AGENDADO") {
+    if (d.status === "AGENDADO" && d.tipo !== "LEMBRETE") {
       const [compromisso, visita] = await Promise.all([
-        tx.agendaCompromisso.findFirst({ where: { ...escopo, ...periodo, status: "AGENDADO", ...(id ? { id: { not: id } } : {}) }, select: { id: true } }),
+        tx.agendaCompromisso.findFirst({ where: { ...escopo, ...periodo, tipo: { not: "LEMBRETE" }, status: "AGENDADO", ...(id ? { id: { not: id } } : {}) }, select: { id: true } }),
         d.corretorId ? tx.leadVisita.findFirst({ where: { corretorId: d.corretorId, status: "AGENDADA", ...periodo }, select: { id: true } }) : null,
       ]);
       conflito = !!(compromisso || visita);

@@ -52,7 +52,7 @@ crmRoutes.patch("/lembretes/:id",requirePermissao("agenda"),requireCsrfToken,run
 crmRoutes.delete("/lembretes/:id",requirePermissao("agenda"),requireCsrfToken,run(async(req,res)=>{await agenda.excluirLembrete(s.idSchema.parse(req.params.id),req.authenticatedAdmin!.corretorId);res.status(204).end();}));
 crmRoutes.get("/indicadores",run(async(req,res)=>{res.json(await agenda.indicadores(agenda.periodoSchema.parse(req.query),req.authenticatedAdmin!.corretorId,temAgenda(req)));}));
 
-crmRoutes.get("/lembretes/pendentes",requirePermissao("agenda"),run(async(req,res)=>{res.json({total:await agenda.contarLembretesPendentes(req.authenticatedAdmin!.corretorId)});}));
+crmRoutes.get("/lembretes/pendentes",requirePermissao("agenda"),run(async(req,res)=>{res.json(await agenda.contarLembretesPendentes(req.authenticatedAdmin!.corretorId));}));
 
 crmRoutes.post("/leads/:id/cliente", requireCsrfToken, run(async (req, res) => {
   const dados = z.union([z.strictObject({ cliente: s.clienteSchema }), z.strictObject({ clienteId: s.idSchema })]).parse(req.body);

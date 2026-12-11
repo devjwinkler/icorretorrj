@@ -18,7 +18,7 @@ export function filtrosCompativeis(perfil: PerfilBusca): Prisma.ImovelWhereInput
       OR: perfil.bairros.map(bairro => ({ bairro: { equals: bairro, mode: "insensitive" } })),
     } : {}),
     ...(perfil.precoMinimo !== undefined || perfil.precoMaximo !== undefined ? {
-      precoTotal: { gte: perfil.precoMinimo, lte: perfil.precoMaximo },
+      precoTotal: { ...(perfil.precoMinimo !== undefined ? { gte: perfil.precoMinimo } : {}), ...(perfil.precoMaximo !== undefined ? { lte: perfil.precoMaximo } : {}) },
     } : {}),
     ...(perfil.finalidade === "VENDA" && perfil.entradaMaxima !== undefined ? {
       entrada: { not: null, lte: perfil.entradaMaxima },

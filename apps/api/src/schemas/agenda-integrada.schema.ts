@@ -12,7 +12,7 @@ export const agendaPeriodoSchema = z.strictObject({
 
 export const compromissoSchema = z.strictObject({
   titulo: z.string().trim().min(1).max(160),
-  tipo: z.enum(["REUNIAO", "PESSOAL"]),
+  tipo: z.enum(["REUNIAO", "PESSOAL", "LEMBRETE"]),
   corretorId: idSchema.nullable(),
   inicio: dataHora,
   fim: dataHora,

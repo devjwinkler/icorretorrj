@@ -78,7 +78,7 @@ function Resultado({ imovel, lead }: { imovel: PublicImovelListagem; lead: Lead 
     {imovel.fotoPrincipal ? <img className="aspect-[4/3] w-full object-cover" loading="lazy" src={imovel.fotoPrincipal.url} alt={imovel.fotoPrincipal.textoAlternativo || imovel.titulo}/> :
       <div className="flex aspect-[4/3] items-center justify-center bg-slate-100 text-sm text-muted-foreground">Sem foto</div>}
     <div className="space-y-2 p-4">
-      <p className="text-xs text-muted-foreground">Minha imobiliária · {imovel.categoria.nome}</p>
+      <p className="text-xs text-muted-foreground">Minha imobiliária · {imovel.categoria.nome} · {imovel.finalidade === "VENDA" ? "Venda" : "Aluguel"}</p>
       <h4 className="break-words font-semibold">{imovel.titulo}</h4>
       <p className="text-sm text-muted-foreground">{[imovel.logradouro, imovel.bairro, imovel.cidade, imovel.estado].filter(Boolean).join(" · ")}</p>
       <p className="font-semibold">{formatCurrency(imovel.precoTotal)}{imovel.finalidade === "ALUGUEL" ? "/mês" : ""}</p>
@@ -121,7 +121,14 @@ export default function CrmBuscaImoveis({ lead }: { lead: Lead }) {
     setResultado(null); setConsultado(null); setSuccess(""); setError("");
   }
   async function pesquisar(perfil: Perfil, pagina = 1) {
+    setResultado(null); setConsultado(null);
     const r = await crmRequest<PublicImoveisListagemResponse>(path + "/imoveis-compativeis", "POST", { perfil, pagina });
+    // Não apresentar resultados incompatíveis com a finalidade solicitada,
+    // inclusive se uma instalação ainda estiver executando uma API antiga.
+    if (r.imoveis.some(i => i.finalidade !== perfil.finalidade)) {
+      setResultado(null); setConsultado(null);
+      throw new Error("A pesquisa retornou uma finalidade diferente da selecionada. Atualize a página e tente novamente.");
+    }
     setResultado(r); setConsultado(perfil);
   }
   async function executar(fn: () => Promise<void>) {
@@ -165,7 +172,7 @@ export default function CrmBuscaImoveis({ lead }: { lead: Lead }) {
           <div className="flex flex-wrap gap-2"><button type="submit" className={primary} disabled={busy}>Buscar imóveis</button><button type="submit" value="salvar" className={btn} disabled={busy}>Salvar perfil</button><button type="button" className={btn} disabled={busy} onClick={() => { setDraft(vazio); setResultado(null); setConsultado(null); setSuccess(""); setError(""); }}>Limpar filtros</button></div>
         </form>}
       {resultado && <div className="space-y-3" aria-live="polite">
-        <h3 className="font-semibold">{resultado.paginacao.total} {resultado.paginacao.total === 1 ? "imóvel compatível" : "imóveis compatíveis"}</h3>
+        <h3 className="font-semibold">{consultado?.finalidade === "VENDA" ? "Venda" : "Aluguel"} · {resultado.paginacao.total} {resultado.paginacao.total === 1 ? "imóvel compatível" : "imóveis compatíveis"}</h3>
         {!lead.cliente && <p className="text-sm text-muted-foreground">Identifique o cliente para compartilhar os anúncios pelo WhatsApp.</p>}
         {!resultado.imoveis.length && <p className="rounded-lg border border-border p-4 text-sm">Nenhum imóvel atende a todos os filtros. Ajuste os critérios e tente novamente.</p>}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{resultado.imoveis.map(i => <Resultado key={i.slug} imovel={i} lead={lead}/>)}</div>
