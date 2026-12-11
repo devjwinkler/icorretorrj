@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { CrmError } from "./crm.service.js";
 import { z } from "zod";
@@ -7,6 +8,7 @@ const dataHora=z.iso.datetime({offset:true});
 export const visitaSchema=z.strictObject({
   leadId:idSchema, corretorId:idSchema.nullable().optional(), imovelId:idSchema.nullable().optional(),
   inicio:dataHora,fim:dataHora,observacoes:z.string().trim().max(2000).nullable().optional(),
+  atualizarEtapa:z.boolean().optional(),
   status:z.enum(["AGENDADA","REALIZADA","CANCELADA","NAO_COMPARECEU"]).default("AGENDADA"),
 }).refine(d=>Date.parse(d.fim)>Date.parse(d.inicio),"O fim deve ser posterior ao início.");
 export const lembreteSchema=z.strictObject({leadId:idSchema,titulo:z.string().trim().min(1).max(160),descricao:z.string().trim().max(2000).nullable().optional(),prazo:dataHora});
@@ -19,17 +21,25 @@ export async function salvarVisita(d:z.infer<typeof visitaSchema>,adminId:string
  return prisma.$transaction(async tx=>{
   const anterior=id?await tx.leadVisita.findUnique({where:{id}}):null;
   if(id&&(!anterior||anterior.leadId!==d.leadId))throw new CrmError(404,"Visita não encontrada.");
-  if(!await tx.lead.findUnique({where:{id:d.leadId}}))throw new CrmError(404,"Lead não encontrado.");
+  const lead=await tx.lead.findUnique({where:{id:d.leadId}});
+  if(!lead)throw new CrmError(404,"Lead não encontrado.");
+  if(d.atualizarEtapa&&(lead.etapa==="FECHADO"||lead.etapa==="PERDIDO"))throw new CrmError(409,"Reabra a oportunidade antes de agendar.");
   if(d.corretorId&&!await tx.corretor.findUnique({where:{id:d.corretorId}}))throw new CrmError(404,"Corretor não encontrado.");
   const imovel=d.imovelId?await tx.imovel.findUnique({where:{id:d.imovelId}}):null;
   if(d.imovelId&&!imovel)throw new CrmError(404,"Imóvel não encontrado.");
   const inicio=new Date(d.inicio),fim=new Date(d.fim);
   const conflito=d.corretorId&&d.status==="AGENDADA"?await tx.leadVisita.findFirst({where:{id:id?{not:id}:undefined,corretorId:d.corretorId,status:"AGENDADA",inicio:{lt:fim},fim:{gt:inicio}},select:{id:true}}):null;
-  const data={...d,inicio,fim,tituloImovel:imovel?.titulo??anterior?.tituloImovel??null};
+  const {atualizarEtapa,...campos}=d;
+  if(atualizarEtapa&&d.status!=="AGENDADA")throw new CrmError(400,"Selecione uma visita agendada.");
+  const data={...campos,inicio,fim,tituloImovel:imovel?.titulo??(d.imovelId===undefined?anterior?.tituloImovel:null)??null};
   const visita=id?await tx.leadVisita.update({where:{id},data}):await tx.leadVisita.create({data});
   await tx.leadHistorico.create({data:{leadId:d.leadId,adminId,tipo:"VISITA",descricao:id?"Visita atualizada: "+d.status:"Visita cadastrada."}});
+  if(atualizarEtapa){
+    await tx.lead.update({where:{id:d.leadId},data:{etapa:"VISITA_AGENDADA",status:"EM_ATENDIMENTO",atendimentoIniciadoEm:lead.atendimentoIniciadoEm??new Date()}});
+    if(lead.etapa!=="VISITA_AGENDADA")await tx.leadHistorico.create({data:{leadId:d.leadId,adminId,tipo:"ETAPA",descricao:lead.etapa+" → VISITA_AGENDADA"}});
+  }
   return {visita,conflito:!!conflito};
- });
+ },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
 }
 export async function listarLembretes(){
  return prisma.leadLembrete.findMany({include:{lead:{include:{cliente:true}}},orderBy:[{concluidoEm:"asc"},{prazo:"asc"}],take:1000});

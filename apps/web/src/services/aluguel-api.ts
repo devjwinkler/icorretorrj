@@ -14,6 +14,7 @@ export type ContratoDados = Condicoes & {
   proprietarioId: string; inquilinoId: string; rua: string; numero: string; complemento: string | null;
   bairro: string; cidade: string; uf: string; inicio: string; termino: string; primeiroVencimento: string; feriados: string[];
 };
+export type ContratoCriacao = Omit<ContratoDados,"proprietarioId"|"inquilinoId"> & ({proprietarioId:string;proprietario?:never}|{proprietario:PessoaDados;proprietarioId?:never}) & ({inquilinoId:string;inquilino?:never}|{inquilino:PessoaDados;inquilinoId?:never});
 export type Contrato = ContratoDados & { id: string; proprietario: Pick<Pessoa, "id" | "nome">; inquilino: Pick<Pessoa, "id" | "nome"> };
 export type Mensalidade = {
   id: string; numero: number; vencimento: string; valorAluguel: string; tipoTaxa: "LOCACAO" | "ADMIN";
@@ -24,7 +25,7 @@ export type Mensalidade = {
   contrato: Pick<Contrato, "id" | "proprietario" | "inquilino" | "rua" | "numero" | "complemento" | "bairro" | "cidade" | "uf">;
 };
 type Lista<T> = { registros: T[]; paginacao: { pagina: number; limite: number; total: number } };
-export type Financeiro = Lista<Mensalidade> & { resumo: { emAberto: string; recebido: string; receita: string; repassePendente: string } };
+export type Financeiro = Lista<Mensalidade> & { resumo: { situacoes: Record<"EM_ABERTO"|"VENCIDA"|"PAGA",{quantidade:number;valor:string}>; emAberto: string; recebido: string; receita: string; repassePendente: string } };
 
 async function requisitar<T>(caminho: string, method = "GET", dados?: unknown): Promise<T> {
   const csrf = getCsrfToken();
@@ -54,10 +55,10 @@ async function listarTodos<T>(caminho: string) {
 export const listarPessoas = (tipo: TipoPessoa) => listarTodos<Pessoa>("/" + tipo);
 export const salvarPessoa = (tipo: TipoPessoa, dados: PessoaDados, id?: string) => requisitar<Pessoa>("/" + tipo + (id ? "/" + id : ""), id ? "PUT" : "POST", dados);
 export const listarContratos = () => listarTodos<Contrato>("/contratos");
-export const criarContrato = (d: ContratoDados) => requisitar<Contrato>("/contratos", "POST", d);
+export const criarContrato = (d: ContratoCriacao) => requisitar<Contrato>("/contratos", "POST", d);
 export const atualizarFeriados = (id: string, feriados: string[]) => requisitar<Contrato>(`/contratos/${id}/feriados`, "PUT", { feriados });
 export const reajustarContrato = (id: string, d: Condicoes & { vigencia: string }) => requisitar(`/contratos/${id}/reajuste`, "POST", d);
 export const encerrarContrato = (id: string, termino: string) => requisitar(`/contratos/${id}/encerramento`, "POST", { termino });
-export const listarMensalidades = (mes: string, pagina: number, contratoId: string) => requisitar<Financeiro>("/mensalidades?" + new URLSearchParams({ mes, pagina: String(pagina), ...(contratoId ? { contratoId } : {}) }));
+export const listarMensalidades = (mes: string, pagina: number, contratoId: string, situacao = "") => requisitar<Financeiro>("/mensalidades?" + new URLSearchParams({ mes, pagina: String(pagina), ...(contratoId ? { contratoId } : {}), ...(situacao ? {situacao} : {}) }));
 export const pagamento = (id: string, dados?: { dataPagamento: string; multaCobrada?: string }) => requisitar<Mensalidade>(`/mensalidades/${id}/pagamento`, dados ? "POST" : "DELETE", dados);
 export const repasse = (id: string, dataRepasse?: string) => requisitar<Mensalidade>(`/mensalidades/${id}/repasse`, dataRepasse ? "POST" : "DELETE", dataRepasse ? { dataRepasse } : undefined);
