@@ -12,10 +12,11 @@ const mocks=vi.hoisted(()=>{
   const cliente={findMany:vi.fn(),count:vi.fn(),findUnique:vi.fn()};
   const sessao={findUnique:vi.fn(),findFirst:vi.fn()};
   const leadVisita={findMany:vi.fn()};
-  const leadLembrete={count:vi.fn()};
+  const leadLembrete={count:vi.fn(),findMany:vi.fn()};
+  const agendaCompromisso={count:vi.fn(),findMany:vi.fn(),findUnique:vi.fn(),create:vi.fn(),update:vi.fn()};
   const admin={findMany:vi.fn(),findUnique:vi.fn()};
   const imovel={findMany:vi.fn(),count:vi.fn()};
-  const tx={lead,cliente,leadVisita,leadLembrete,admin,sessao,imovel};
+  const tx={lead,cliente,leadVisita,leadLembrete,admin,sessao,imovel,agendaCompromisso};
   return {...tx,transaction:vi.fn((arg:unknown)=>typeof arg==="function"?arg(tx):Promise.all(arg as Promise<unknown>[]))};
 });
 vi.mock("../lib/prisma.js",()=>({prisma:{...mocks,$transaction:mocks.transaction}}));
@@ -28,7 +29,8 @@ beforeEach(()=>{
   mocks.sessao.findFirst.mockResolvedValue({expiraEm:new Date(Date.now()+60000),revogadaEm:null,csrfTokenHash:hashToken("csrf")});
   mocks.lead.findMany.mockResolvedValue([]);mocks.lead.count.mockResolvedValue(0);
   mocks.cliente.findMany.mockResolvedValue([]);mocks.cliente.count.mockResolvedValue(0);
-  mocks.leadVisita.findMany.mockResolvedValue([]);mocks.leadLembrete.count.mockResolvedValue(0);
+  mocks.leadVisita.findMany.mockResolvedValue([]);mocks.leadLembrete.count.mockResolvedValue(0);mocks.agendaCompromisso.count.mockResolvedValue(0);
+  mocks.leadLembrete.findMany.mockResolvedValue([]);mocks.agendaCompromisso.findMany.mockResolvedValue([]);
 });
 describe("autorização de corretores — API real",()=>{
   it.each(["/admin/financeiro/dashboard","/admin/planos-parcelas","/admin/alugueis/contratos","/admin/administradores","/admin/configuracoes/dados-imobiliaria"])("nega recurso não autorizado: %s",async path=>{
@@ -68,7 +70,11 @@ describe("autorização de corretores — API real",()=>{
     const p=new URLSearchParams({inicio:"2026-12-01T00:00:00Z",fim:"2027-01-01T00:00:00Z"});
     expect((await auth(request(app).get("/admin/crm/visitas?"+p))).status).toBe(200);
     expect(mocks.leadVisita.findMany).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({corretorId,lead:{responsavelId:corretorId}})}));
-    expect((await auth(request(app).get("/admin/crm/lembretes/pendentes"))).status).toBe(200);
+    mocks.leadLembrete.count.mockResolvedValue(2);mocks.agendaCompromisso.count.mockResolvedValue(3);
+    const pendentes=await auth(request(app).get("/admin/crm/lembretes/pendentes"));
+    expect(pendentes.status).toBe(200);
+    expect(pendentes.body).toEqual({total:2,totalAgenda:5});
+    expect(mocks.agendaCompromisso.count).toHaveBeenCalledWith({where:{tipo:"LEMBRETE",status:"AGENDADO",corretorId}});
     expect(mocks.leadLembrete.count).toHaveBeenCalledWith({where:{concluidoEm:null,lead:{responsavelId:corretorId}}});
   });
   it("nega acesso ao CRM sem permissão mesmo com sessão válida",async()=>{
@@ -110,6 +116,26 @@ describe("autorização de corretores — API real",()=>{
     expect(r.status).toBe(200);
     expect(r.body.paginacao.total).toBe(0);
     expect(mocks.imovel.findMany).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({publicado:true,entrada:{not:null,lte:"20000"}})}));
+  });
+  it("agenda integrada exige sessão, CRM, agenda e CSRF para escrita",async()=>{
+    const path="/admin/crm/agenda-integrada";
+    const query="?inicio=2026-12-10T03:00:00Z&fim=2026-12-17T03:00:00Z";
+    expect((await request(app).get(path+query)).status).toBe(401);
+    session(["crm"]);
+    expect((await auth(request(app).get(path+query))).status).toBe(403);
+    session(["agenda"]);
+    expect((await auth(request(app).get(path+query))).status).toBe(403);
+    session(["crm","agenda"]);
+    expect((await request(app).post(path+"/compromissos").set("Cookie",SESSION_COOKIE_NAME+"=token").set("Origin",env.WEB_ORIGIN).send({})).status).toBe(403);
+    expect((await auth(request(app).get(path+query))).status).toBe(200);
+    expect((await auth(request(app).get(path+query+"&corretorId="+outro))).status).toBe(403);
+    expect(mocks.agendaCompromisso.findMany).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({corretorId})}));
+    const dados={titulo:"Reunião",tipo:"REUNIAO",corretorId:outro,inicio:"2026-12-11T13:00:00Z",fim:"2026-12-11T14:00:00Z",local:null,observacoes:null};
+    expect((await auth(request(app).post(path+"/compromissos")).send(dados)).status).toBe(403);
+    mocks.agendaCompromisso.findUnique.mockResolvedValue(null);
+    expect((await auth(request(app).patch(path+"/compromissos/"+outro)).send({...dados,corretorId})).status).toBe(404);
+    expect(mocks.agendaCompromisso.create).not.toHaveBeenCalled();
+    expect(mocks.agendaCompromisso.update).not.toHaveBeenCalled();
   });
   it("aceita a sessão de um corretor em /auth/me e informa permissões",async()=>{
     mocks.admin.findUnique.mockResolvedValue({id:"user",nome:"Corretor",email:"teste@example.com",ativo:true,corretorId,permissoes:["imoveis","crm","agenda"]});

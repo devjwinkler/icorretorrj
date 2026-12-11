@@ -8,6 +8,7 @@ import type { LogotipoMetadadosApi } from "../services/logotipo-api";
 export type AdminSection =
   | "financeiro"
   | "crm"
+  | "agenda"
   | "dashboard"
   | "imoveis"
   | "categorias"
@@ -34,6 +35,7 @@ const mainNavigation = [
   { label: "Visão geral", icon: "grid", section: "dashboard" },
   { label: "Financeiro", icon: "grid", section: "financeiro" },
   { label: "CRM imobiliário", icon: "layers", section: "crm" },
+  { label: "Agenda", icon: "calendar", section: "agenda" },
   { label: "Imóveis", icon: "building", section: "imoveis" },
   { label: "Categorias", icon: "layers", section: "categorias" },
   { label: "Controle de parcelas", icon: "calendar", section: "parcelas" },
@@ -83,7 +85,7 @@ function NavigationButton({
         }`}
       />
       {item.label}
-      {item.section==="crm"&&pendentes>0&&<span className="ml-auto rounded-full bg-highlight px-2 text-xs text-primary-strong" aria-label={pendentes+" lembretes pendentes"}>{pendentes}</span>}
+      {(item.section==="crm"||item.section==="agenda")&&pendentes>0&&<span className="ml-auto rounded-full bg-highlight px-2 text-xs text-primary-strong" aria-label={pendentes+" lembretes pendentes"}>{pendentes}</span>}
     </button>
   );
 }
@@ -95,8 +97,8 @@ function SidebarContent({
   logotipo,
   admin,
 }: Pick<SidebarProps, "activeSection" | "onNavigate" | "onClose" | "logotipo" | "admin">) {
-  const [pendentes,setPendentes]=useState(0);
-  useEffect(()=>{if(!temPermissao(admin,"agenda"))return;let ativo=true;const atualizar=()=>{void crmRequest<{total:number}>("/lembretes/pendentes").then(r=>{if(ativo)setPendentes(r.total);}).catch(()=>{});};atualizar();window.addEventListener("crm-lembretes",atualizar);return()=>{ativo=false;window.removeEventListener("crm-lembretes",atualizar);};},[activeSection,admin]);
+  const [pendentes,setPendentes]=useState(0),[pendentesAgenda,setPendentesAgenda]=useState(0);
+  useEffect(()=>{if(!temPermissao(admin,"agenda"))return;let ativo=true;const atualizar=()=>{void crmRequest<{total:number;totalAgenda?:number}>("/lembretes/pendentes").then(r=>{if(ativo){setPendentes(r.total);setPendentesAgenda(r.totalAgenda??r.total);}}).catch(()=>{});};atualizar();window.addEventListener("crm-lembretes",atualizar);return()=>{ativo=false;window.removeEventListener("crm-lembretes",atualizar);};},[activeSection,admin]);
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-[84px] items-center gap-3 border-b border-on-primary/10 px-6">
@@ -126,7 +128,7 @@ function SidebarContent({
 
       <nav
         aria-label="Navegação principal"
-        className="flex-1 px-3 py-6"
+        className="min-h-0 flex-1 overflow-y-auto px-3 py-6"
       >
         <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-subtle-foreground">
           Menu principal
@@ -136,7 +138,7 @@ function SidebarContent({
             <NavigationButton
               key={item.section}
               item={item}
-              pendentes={pendentes}
+              pendentes={item.section==="agenda"?pendentesAgenda:pendentes}
               activeSection={activeSection}
               onNavigate={onNavigate}
               onClose={onClose}
@@ -152,7 +154,7 @@ function SidebarContent({
             <NavigationButton
               key={item.section}
               item={item}
-              pendentes={pendentes}
+              pendentes={0}
               activeSection={activeSection}
               onNavigate={onNavigate}
               onClose={onClose}

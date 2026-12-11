@@ -47,6 +47,15 @@ describe("Perfil de busca CRM", () => {
   ])("rejeita critérios inválidos: %j", input => {
     expect(perfilBuscaSchema.safeParse(input).success).toBe(false);
   });
+  it.each(["VENDA", "ALUGUEL"] as const)("restringe finalidade %s mesmo sem nenhum resultado", async finalidade => {
+    const perfil = perfilBuscaSchema.parse({ finalidade, precoMaximo: "150000.00" });
+    const r = await buscarImoveisCompativeis(id, perfil, 1, corretorId);
+    const where = { publicado: true, finalidade, precoTotal: { lte: "150000.00" } };
+    expect(tx.imovel.findMany).toHaveBeenCalledWith(expect.objectContaining({ where }));
+    expect(tx.imovel.count).toHaveBeenCalledWith({ where });
+    expect(r.imoveis).toEqual([]);
+    expect(r.paginacao.total).toBe(0);
+  });
   it("limita paginação", () => {
     expect(consultaPerfilSchema.parse({ perfil: base }).pagina).toBe(1);
     expect(consultaPerfilSchema.safeParse({ perfil: base, pagina: 0 }).success).toBe(false);

@@ -198,3 +198,14 @@ test("cada dígito digitado desloca os centavos da moeda já formatada", () => {
     }
   }
 });
+
+test("backspace consecutivo com centavos permanece no fim até limpar", () => {
+  let value = "R$ 0,12";
+  let caret = value.length;
+  for (const expected of ["R$ 0,01", "R$ 0,00", ""]) {
+    const result = deleteMaskCharacter("currency", value, caret, "backward");
+    assert.equal(result.value, expected);
+    assert.equal(result.caret, expected.length);
+    ({ value, caret } = result);
+  }
+});

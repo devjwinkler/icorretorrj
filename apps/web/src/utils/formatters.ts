@@ -677,7 +677,11 @@ export function deleteMaskSelection(
   }
   const edited = `${value.slice(0, start)}${value.slice(end)}`;
   const formatted = kind === "currency" ? formatCurrencyDigits(edited) : formatMaskEdit(kind, edited, value);
-  const logicalCaret = countMaskCharacters(kind, edited, start);
+  // Ao apagar os últimos dígitos, o preenchimento automático de zeros
+  // pode aumentar a quantidade de dígitos à esquerda do cursor.
+  const logicalCaret = kind === "currency" && !onlyDigits(edited.slice(start))
+    ? onlyDigits(formatted).length
+    : countMaskCharacters(kind, edited, start);
   return {
     value: formatted,
     caret: positionForMaskCharacterCount(kind, formatted, logicalCaret),
