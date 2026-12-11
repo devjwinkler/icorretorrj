@@ -140,3 +140,17 @@ export async function excluirCliente(id: string) {
     throw erro;
   }
 }
+
+export async function identificarLead(id: string, dados: { cliente: z.infer<typeof clienteSchema> } | { clienteId: string }, adminId: string) {
+  await prisma.$transaction(async tx => {
+    const lead = await tx.lead.findUnique({ where: { id } });
+    if (!lead) throw notFound();
+    if (lead.clienteId) throw new CrmError(409, "Este lead já possui cliente.");
+    const clienteId = "cliente" in dados ? (await criarClienteNaTransacao(tx, dados.cliente)).id : dados.clienteId;
+    await validarVinculos(tx, { clienteId });
+    const resultado = await tx.lead.updateMany({ where: { id, clienteId: null }, data: { clienteId } });
+    if (!resultado.count) throw new CrmError(409, "Este lead já possui cliente.");
+    await nota(tx, id, adminId, "ATUALIZACAO", "Cliente identificado.");
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  return detalheLead(id);
+}

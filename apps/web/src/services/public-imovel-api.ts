@@ -36,6 +36,7 @@ interface PublicImovelBase {
 }
 
 export interface PublicImovelListagem extends PublicImovelBase {
+  logradouro?: string | null;
   fotoPrincipal: PublicImovelFotoPrincipal | null;
 }
 
@@ -142,6 +143,7 @@ function isImovelListagem(value: unknown): value is PublicImovelListagem {
   return (
     isImovelBase(value) &&
     isRecord(value) &&
+    (value.logradouro === undefined || isNullableString(value.logradouro)) &&
     (value.fotoPrincipal === null || isFotoPrincipal(value.fotoPrincipal))
   );
 }

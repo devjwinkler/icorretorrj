@@ -25,7 +25,7 @@ export type Mensalidade = {
   contrato: Pick<Contrato, "id" | "proprietario" | "inquilino" | "rua" | "numero" | "complemento" | "bairro" | "cidade" | "uf">;
 };
 type Lista<T> = { registros: T[]; paginacao: { pagina: number; limite: number; total: number } };
-export type Financeiro = Lista<Mensalidade> & { resumo: { situacoes: Record<"EM_ABERTO"|"VENCIDA"|"PAGA",{quantidade:number;valor:string}>; emAberto: string; recebido: string; receita: string; repassePendente: string } };
+export type Financeiro = Lista<Mensalidade> & { resumo: { situacoes: Record<"EM_ABERTO"|"VENCIDA"|"PAGA",{quantidade:number;valor:string}>; emAberto: string; recebido: string; receita: string; repassePendente: string; repasseRealizado: string } };
 
 async function requisitar<T>(caminho: string, method = "GET", dados?: unknown): Promise<T> {
   const csrf = getCsrfToken();

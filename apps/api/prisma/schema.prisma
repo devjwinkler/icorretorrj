@@ -279,6 +279,7 @@ model Lead {
   fechadoEm DateTime? @map("fechado_em") @db.Date
   atendimentoIniciadoEm DateTime? @map("atendimento_iniciado_em")
   historicos LeadHistorico[]
+  receitaFinanceira ReceitaFinanceira?
   visitas LeadVisita[]
   lembretes LeadLembrete[]
 
@@ -498,4 +499,42 @@ model LeadLembrete {
   @@index([leadId])
   @@index([concluidoEm, prazo])
   @@map("lead_lembretes")
+}
+
+model DespesaFinanceira {
+  id String @id @default(uuid()) @db.Uuid
+  descricao String @db.VarChar(160)
+  categoria String @db.VarChar(80)
+  valor Decimal @db.Decimal(14,2)
+  vencimento DateTime @db.Date
+  recorrente Boolean @default(false)
+  encerradaEm DateTime? @map("encerrada_em") @db.Date
+  pagamentos PagamentoDespesa[]
+  @@map("despesas_financeiras")
+}
+
+model PagamentoDespesa {
+  id String @id @default(uuid()) @db.Uuid
+  despesaId String @map("despesa_id") @db.Uuid
+  despesa DespesaFinanceira @relation(fields:[despesaId],references:[id],onDelete:Restrict)
+  competencia DateTime @db.Date
+  valor Decimal @db.Decimal(14,2)
+  descricao String @db.VarChar(160)
+  categoria String @db.VarChar(80)
+  pagaEm DateTime @map("paga_em") @db.Date
+  @@unique([despesaId,competencia])
+  @@index([pagaEm])
+  @@map("pagamentos_despesas")
+}
+
+model ReceitaFinanceira {
+  id String @id @default(uuid()) @db.Uuid
+  leadId String? @unique @map("lead_id") @db.Uuid
+  lead Lead? @relation(fields:[leadId],references:[id],onDelete:SetNull)
+  tipo String @db.VarChar(12)
+  descricao String @db.VarChar(160)
+  valor Decimal @db.Decimal(14,2)
+  recebidaEm DateTime @map("recebida_em") @db.Date
+  @@index([recebidaEm])
+  @@map("receitas_financeiras")
 }

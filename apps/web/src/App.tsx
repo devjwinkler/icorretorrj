@@ -1,3 +1,5 @@
+import DashboardGestao from "./components/DashboardGestao";
+import FinanceiroPage from "./components/FinanceiroPage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import CrmPage from "./components/CrmPage";
@@ -434,7 +436,7 @@ function AdminPanel({
                     Visão geral
                   </h1>
                   <p className="mt-1.5 text-sm text-slate-500">
-                    Acompanhe os imóveis publicados em um só lugar.
+                    Acompanhe os resultados e os imóveis da imobiliária em um só lugar.
                   </p>
                 </div>
                 {dashboardState.status === "ready" && (
@@ -445,6 +447,7 @@ function AdminPanel({
                 )}
               </section>
 
+              <DashboardGestao />
               {dashboardState.status === "loading" ? (
                 <section
                   aria-label="Indicadores"
@@ -611,6 +614,8 @@ function AdminPanel({
             />
           ) : activeSection === "crm" ? (
             <CrmPage />
+          ) : activeSection === "financeiro" ? (
+            <FinanceiroPage />
           ) : activeSection === "alugueis" ? (
             <ControleAlugueisPage />
           ) : activeSection === "parcelas" ? (

@@ -48,3 +48,8 @@ crmRoutes.delete("/lembretes/:id",requireCsrfToken,run(async(req,res)=>{await ag
 crmRoutes.get("/indicadores",run(async(req,res)=>{res.json(await agenda.indicadores(agenda.periodoSchema.parse(req.query)));}));
 
 crmRoutes.get("/lembretes/pendentes",run(async(_req,res)=>{res.json({total:await agenda.contarLembretesPendentes()});}));
+
+crmRoutes.post("/leads/:id/cliente", requireCsrfToken, run(async (req, res) => {
+  const dados = z.union([z.strictObject({ cliente: s.clienteSchema }), z.strictObject({ clienteId: s.idSchema })]).parse(req.body);
+  res.json({ lead: await crm.identificarLead(s.idSchema.parse(req.params.id), dados, req.authenticatedAdmin!.id) });
+}));

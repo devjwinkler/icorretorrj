@@ -43,6 +43,7 @@ describe("listarImoveisPublicos", () => {
         precoTotal: "250000.00",
         entrada: "50000.00",
         categoria: { nome: "Casas", slug: "casas" },
+        logradouro: "Rua das Flores",
         bairro: "Centro",
         cidade: "São Paulo",
         estado: "SP",
@@ -88,6 +89,7 @@ describe("listarImoveisPublicos", () => {
         select: expect.objectContaining({
           titulo: true,
           slug: true,
+          logradouro: true,
           fotos: {
             where: { principal: true },
             orderBy: { ordem: "asc" },
@@ -107,7 +109,8 @@ describe("listarImoveisPublicos", () => {
           precoTotal: "250000.00",
           entrada: "50000.00",
           categoria: { nome: "Casas", slug: "casas" },
-          bairro: "Centro",
+          logradouro: "Rua das Flores",
+        bairro: "Centro",
           cidade: "São Paulo",
           estado: "SP",
           quartos: 2,
@@ -127,6 +130,8 @@ describe("listarImoveisPublicos", () => {
         totalPaginas: 3,
       },
     });
+    expect(prismaMocks.propertyFindMany.mock.calls[0][0].select).not.toHaveProperty("numero");
+    expect(prismaMocks.propertyFindMany.mock.calls[0][0].select).not.toHaveProperty("complemento");
     expect(resultado.imoveis[0]).not.toHaveProperty("id");
     expect(resultado.imoveis[0]).not.toHaveProperty("publicado");
     expect(resultado.imoveis[0]).not.toHaveProperty("criadoPorId");

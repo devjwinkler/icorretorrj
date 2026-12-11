@@ -12,9 +12,9 @@
   box-shadow: 0 0 0 1px #d3d8dc;
 }
 .folha-parcela {
-  box-sizing: border-box; min-height: 141.42cqw; padding: 7.7cqw 10cqw 6cqw;
+  box-sizing: border-box; min-height: 141.42cqw; padding: 7cqw 10cqw;
   font: 700 1.96cqw/1.43 Arial, sans-serif; overflow-wrap: anywhere;
-  display: grid; align-content: start; align-items: start;
+  display: grid; align-content: center; align-items: start;
   grid-template-rows: minmax(7.65cqw, auto) minmax(7.92cqw, auto) minmax(16.62cqw, auto)
     minmax(14.85cqw, auto) minmax(11.5cqw, auto) minmax(6.95cqw, auto) minmax(20.8cqw, auto) auto;
 }
@@ -38,5 +38,5 @@
   body:has(> .impressao-parcela) dialog::backdrop { display: none; }
   .impressao-parcela { display: block; page: parcelaIndividual; }
   .impressao-parcela .papel-parcela { box-shadow: none; print-color-adjust: exact; }
-  .impressao-parcela .folha-parcela { min-height: 0; }
+  .impressao-parcela .folha-parcela { min-height: 296mm; }
 }
