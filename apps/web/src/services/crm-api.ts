@@ -1,10 +1,15 @@
 import { getApiBaseUrl } from "./api-url";
 import { getCsrfToken, handleUnauthorizedResponse, MissingCsrfTokenError } from "./auth-api";
+export class CrmApiError extends Error {
+  constructor(message: string, public status: number, public candidatos: Cliente[] = []) {
+    super(message);
+  }
+}
 export async function crmRequest<T>(path:string,method="GET",body?:unknown):Promise<T>{
  const csrf=getCsrfToken();
  if(method!=="GET"&&!csrf)throw new MissingCsrfTokenError();
  const response=await fetch(getApiBaseUrl()+"/admin/crm"+path,{method,credentials:"include",headers:method==="GET"?{}:{"content-type":"application/json","x-csrf-token":csrf!},body:body===undefined?undefined:JSON.stringify(body)});
- if(!response.ok){handleUnauthorizedResponse(response,csrf);const data=await response.json().catch(()=>null);throw new Error(data?.message??"Não foi possível concluir a operação.");}
+ if(!response.ok){handleUnauthorizedResponse(response,csrf);const data=await response.json().catch(()=>null);throw new CrmApiError(data?.message??"Não foi possível concluir a operação.", response.status, data?.codigo==="CLIENTE_DUPLICADO" && Array.isArray(data.candidatos) ? data.candidatos : []);}
  return response.status===204?undefined as T:await response.json() as T;
 }
 export const etapas=["NOVO_LEAD","EM_ATENDIMENTO","VISITA_AGENDADA","VISITA_REALIZADA","EM_NEGOCIACAO","FECHADO","PERDIDO"] as const;

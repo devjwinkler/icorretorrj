@@ -12,12 +12,21 @@ export const clienteSchema = z.strictObject({
 });
 export const clientePatchSchema = clienteSchema.partial();
 const camposLead = {
-  clienteId: idSchema.nullable().optional(), responsavelId: idSchema.nullable().optional(),
+  responsavelId: idSchema.nullable().optional(),
   imovelId: idSchema.nullable().optional(), finalidadeImovel: z.enum(["VENDA","ALUGUEL"]).nullable().optional(),
   orcamento: valorMonetarioSchema.nullable().optional(), bairrosInteresse: texto(500).nullable().optional(),
 };
-export const leadCreateSchema = z.strictObject({...camposLead, clienteId: idSchema, origem: origemSchema.exclude(["SITE"])});
-export const leadPatchSchema = z.strictObject(camposLead);
+const camposCriacao = {
+  ...camposLead,
+  origem: origemSchema.exclude(["SITE"]),
+  observacao: texto(2000).optional(),
+};
+// Exatamente uma forma de identificar o cliente, mantendo o contrato anterior.
+export const leadCreateSchema = z.union([
+  z.strictObject({ ...camposCriacao, clienteId: idSchema }),
+  z.strictObject({ ...camposCriacao, cliente: clienteSchema }),
+]);
+export const leadPatchSchema = z.strictObject({ ...camposLead, clienteId: idSchema.nullable().optional() });
 export const etapaPatchSchema = z.strictObject({
   etapa: etapaSchema, motivoPerda: texto(500).nullable().optional(),
   valorNegociado: valorMonetarioSchema.optional(), comissao: valorMonetarioSchema.optional(),

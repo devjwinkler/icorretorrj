@@ -8,11 +8,17 @@ import * as agenda from "../services/crm-agenda.service.js";
 import * as crm from "../services/crm.service.js";
 
 export const crmRoutes=Router();
-crmRoutes.use(requireAuthenticatedAdmin);
+crmRoutes.use(requireAuthenticatedAdmin, (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
 const run=(fn:RequestHandler):RequestHandler=>async(req,res,next)=>{
   try { await fn(req,res,next); }
   catch(e) {
     if(e instanceof z.ZodError) {res.status(400).json({message:e.issues[0]?.message??"Dados inválidos."});return;}
+    if(e instanceof crm.ClienteDuplicadoError) {
+      res.status(409).json({message:e.message,codigo:"CLIENTE_DUPLICADO",candidatos:e.candidatos});return;
+    }
     if(e instanceof crm.CrmError) {res.status(e.status).json({message:e.message});return;}
     if(e instanceof Prisma.PrismaClientKnownRequestError && e.code==="P2025") {res.status(404).json({message:"Registro não encontrado."});return;}
     if(e instanceof Prisma.PrismaClientKnownRequestError && ["P2002","P2034","P2003"].includes(e.code)) {res.status(409).json({message:"Conflito de dados. Confira os registros e tente novamente."});return;}
