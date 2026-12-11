@@ -156,12 +156,11 @@ function PropertyIdentity({ property }: { property: PropertyListing }) {
   return (
     <div className="flex min-w-0 items-start gap-3">
       {fotoPrincipal ? (
-        <PropertyPhotoView
-          photo={fotoPrincipal}
-          className="size-12 shrink-0"
-        />
+        <div className="size-16 shrink-0 overflow-hidden rounded-xl">
+          <PropertyPhotoView photo={fotoPrincipal} className="h-full aspect-square" />
+        </div>
       ) : (
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary">
+        <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary">
           <Icon name="building" className="size-[18px]" />
         </span>
       )}
@@ -725,7 +724,7 @@ export default function PropertiesPage({
 
         <section
           aria-label="Lista de imóveis"
-          className="overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-sm shadow-border/40"
+          className="@container/property-list min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-sm shadow-border/40"
         >
           <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4 sm:px-6">
             <div>
@@ -771,16 +770,16 @@ export default function PropertiesPage({
             </div>
           ) : (
             <>
-          <div className="hidden overflow-x-auto lg:block">
-            <table className="w-full min-w-[960px] border-collapse text-left">
+          <div className="hidden @min-[960px]/property-list:block">
+            <table className="w-full table-fixed border-collapse text-left">
               <thead>
                 <tr className="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  <th scope="col" className="px-6 py-3.5">Imóvel</th>
-                  <th scope="col" className="px-4 py-3.5">Finalidade e preço</th>
-                  <th scope="col" className="px-4 py-3.5">Tipo / quartos</th>
-                  <th scope="col" className="px-4 py-3.5">Cadastro</th>
-                  <th scope="col" className="px-4 py-3.5">Situação</th>
-                  <th scope="col" className="px-4 py-3.5 text-right">Ações</th>
+                  <th scope="col" className="w-[28%] px-6 py-3.5">Imóvel</th>
+                  <th scope="col" className="w-[19%] px-4 py-3.5">Finalidade e preço</th>
+                  <th scope="col" className="w-[13%] px-4 py-3.5">Tipo / quartos</th>
+                  <th scope="col" className="w-[12%] px-4 py-3.5">Cadastro</th>
+                  <th scope="col" className="w-[11%] px-4 py-3.5">Situação</th>
+                  <th scope="col" className="w-[17%] px-4 py-3.5 text-right">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -794,7 +793,7 @@ export default function PropertiesPage({
                     </td>
                     <td className="px-4 py-4">
                       <div className="flex flex-col items-start gap-1.5">
-                        <span className="rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-700">
+                        <span className="max-w-full break-words rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-700">
                           {property.category}
                         </span>
                         {property.bedrooms !== undefined && (
@@ -805,14 +804,14 @@ export default function PropertiesPage({
                         )}
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-4 text-sm text-slate-600">
+                    <td className="break-words px-4 py-4 text-sm text-slate-600">
                       {formatCreatedAt(property.createdAt)}
                     </td>
                     <td className="px-4 py-4">
                       <PublishedBadge published={property.published} />
                     </td>
                     <td className="px-4 py-4 text-right">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex flex-wrap justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setDialog({ kind: "details", property })}
@@ -846,17 +845,17 @@ export default function PropertiesPage({
             </table>
           </div>
 
-          <div className="divide-y divide-slate-100 lg:hidden">
+          <div className="divide-y divide-slate-100 @min-[960px]/property-list:hidden">
             {properties.map((property) => (
               <article key={property.id} className="p-4 sm:p-5">
                 <PropertyIdentity property={property} />
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                   <PurposePrice property={property} />
-                  <span className="rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-700">
+                  <span className="max-w-full break-words rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-700">
                     {property.category}
                   </span>
                   {property.bedrooms !== undefined && (
-                    <span className="rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-700">
+                    <span className="max-w-full break-words rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-700">
                       {property.bedrooms}{" "}
                       {property.bedrooms === 1 ? "quarto" : "quartos"}
                     </span>
