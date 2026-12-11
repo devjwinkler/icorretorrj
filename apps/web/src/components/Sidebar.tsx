@@ -8,6 +8,7 @@ import type { LogotipoMetadadosApi } from "../services/logotipo-api";
 export type AdminSection =
   | "financeiro"
   | "crm"
+  | "agenda"
   | "dashboard"
   | "imoveis"
   | "categorias"
@@ -34,6 +35,7 @@ const mainNavigation = [
   { label: "Visão geral", icon: "grid", section: "dashboard" },
   { label: "Financeiro", icon: "grid", section: "financeiro" },
   { label: "CRM imobiliário", icon: "layers", section: "crm" },
+  { label: "Agenda", icon: "calendar", section: "agenda" },
   { label: "Imóveis", icon: "building", section: "imoveis" },
   { label: "Categorias", icon: "layers", section: "categorias" },
   { label: "Controle de parcelas", icon: "calendar", section: "parcelas" },
@@ -126,7 +128,7 @@ function SidebarContent({
 
       <nav
         aria-label="Navegação principal"
-        className="flex-1 px-3 py-6"
+        className="min-h-0 flex-1 overflow-y-auto px-3 py-6"
       >
         <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-subtle-foreground">
           Menu principal

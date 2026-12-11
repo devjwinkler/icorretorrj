@@ -30,6 +30,7 @@ export async function salvarVisita(d:z.infer<typeof visitaSchema>,adminId:string
   if(d.imovelId&&!imovel)throw new CrmError(404,"Imóvel não encontrado.");
   const inicio=new Date(d.inicio),fim=new Date(d.fim);
   const conflito=d.corretorId&&d.status==="AGENDADA"?await tx.leadVisita.findFirst({where:{id:id?{not:id}:undefined,corretorId:d.corretorId,status:"AGENDADA",inicio:{lt:fim},fim:{gt:inicio}},select:{id:true}}):null;
+  const conflitoCompromisso=d.corretorId&&d.status==="AGENDADA"?await tx.agendaCompromisso.findFirst({where:{corretorId:d.corretorId,status:"AGENDADO",inicio:{lt:fim},fim:{gt:inicio}},select:{id:true}}):null;
   const {atualizarEtapa,...campos}=d;
   if(atualizarEtapa&&d.status!=="AGENDADA")throw new CrmError(400,"Selecione uma visita agendada.");
   const data={...campos,inicio,fim,tituloImovel:imovel?.titulo??(d.imovelId===undefined?anterior?.tituloImovel:null)??null};
@@ -39,7 +40,7 @@ export async function salvarVisita(d:z.infer<typeof visitaSchema>,adminId:string
     await tx.lead.update({where:{id:d.leadId},data:{etapa:"VISITA_AGENDADA",status:"EM_ATENDIMENTO",atendimentoIniciadoEm:lead.atendimentoIniciadoEm??new Date()}});
     if(lead.etapa!=="VISITA_AGENDADA")await tx.leadHistorico.create({data:{leadId:d.leadId,adminId,tipo:"ETAPA",descricao:lead.etapa+" → VISITA_AGENDADA"}});
   }
-  return {visita,conflito:!!conflito};
+  return {visita,conflito:!!(conflito||conflitoCompromisso)};
  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
 }
 export async function listarLembretes(corretorId?:string){

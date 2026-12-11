@@ -66,6 +66,7 @@ model Admin {
   configuracoesAtualizadas Configuracao[]
   sessoes                  Sessao[]
   crmHistoricos            LeadHistorico[]
+  agendaCompromissos       AgendaCompromisso[]
 
   @@map("admins")
 }
@@ -238,6 +239,7 @@ model Corretor {
   leads        Lead[]
   leadsResponsaveis Lead[] @relation("CrmResponsavel")
   crmVisitas LeadVisita[]
+  agendaCompromissos AgendaCompromisso[]
   conta Admin?
 
   @@index([ativo, criadoEm, id], map: "corretores_fila_idx")
@@ -542,4 +544,25 @@ model ReceitaFinanceira {
   recebidaEm DateTime @map("recebida_em") @db.Date
   @@index([recebidaEm])
   @@map("receitas_financeiras")
+}
+
+model AgendaCompromisso {
+  id String @id @default(uuid()) @db.Uuid
+  adminId String @map("admin_id") @db.Uuid
+  admin Admin @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  corretorId String? @map("corretor_id") @db.Uuid
+  corretor Corretor? @relation(fields: [corretorId], references: [id], onDelete: Restrict)
+  titulo String @db.VarChar(160)
+  tipo String @db.VarChar(20)
+  inicio DateTime
+  fim DateTime
+  local String? @db.VarChar(250)
+  observacoes String? @db.VarChar(2000)
+  status String @default("AGENDADO") @db.VarChar(20)
+  criadoEm DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+  @@index([inicio])
+  @@index([corretorId, inicio])
+  @@index([adminId, inicio])
+  @@map("agenda_compromissos")
 }

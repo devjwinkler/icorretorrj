@@ -242,5 +242,6 @@ export function temPermissao(conta:AuthenticatedAdmin,permissao:string):boolean 
 }
 export function podeAcessar(conta:AuthenticatedAdmin,secao:string):boolean {
   if(!conta.corretorId || secao==="dashboard")return true;
+  if(secao==="agenda")return temPermissao(conta,"crm")&&temPermissao(conta,"agenda");
   return ["imoveis","crm","financeiro","parcelas","alugueis"].includes(secao)&&temPermissao(conta,secao);
 }

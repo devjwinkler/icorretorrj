@@ -6,6 +6,8 @@ import { requireCsrfToken } from "../middlewares/csrf.middleware.js";
 import * as s from "../schemas/crm.schema.js";
 import * as agenda from "../services/crm-agenda.service.js";
 import * as crm from "../services/crm.service.js";
+import * as integrada from "../services/agenda-integrada.service.js";
+import { agendaPeriodoSchema, compromissoSchema } from "../schemas/agenda-integrada.schema.js";
 import * as busca from "../services/crm-busca.service.js";
 import { consultaPerfilSchema, perfilBuscaSchema } from "../schemas/crm-busca.schema.js";
 
@@ -66,4 +68,15 @@ crmRoutes.patch("/leads/:id/perfil-busca", requirePermissao("imoveis"), requireC
 crmRoutes.post("/leads/:id/imoveis-compativeis", requirePermissao("imoveis"), requireCsrfToken, run(async (req,res) => {
   const { perfil, pagina } = consultaPerfilSchema.parse(req.body);
   res.json(await busca.buscarImoveisCompativeis(s.idSchema.parse(req.params.id), perfil, pagina, req.authenticatedAdmin!.corretorId));
+}));
+
+
+crmRoutes.get("/agenda-integrada", requirePermissao("agenda"), run(async (req,res) => {
+  res.json(await integrada.listarAgendaIntegrada(agendaPeriodoSchema.parse(req.query), req.authenticatedAdmin!));
+}));
+crmRoutes.post("/agenda-integrada/compromissos", requirePermissao("agenda"), requireCsrfToken, run(async (req,res) => {
+  res.status(201).json(await integrada.salvarCompromisso(compromissoSchema.parse(req.body), req.authenticatedAdmin!));
+}));
+crmRoutes.patch("/agenda-integrada/compromissos/:id", requirePermissao("agenda"), requireCsrfToken, run(async (req,res) => {
+  res.json(await integrada.salvarCompromisso(compromissoSchema.parse(req.body), req.authenticatedAdmin!, s.idSchema.parse(req.params.id)));
 }));

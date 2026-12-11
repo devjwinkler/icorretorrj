@@ -3,6 +3,7 @@ import FinanceiroPage from "./components/FinanceiroPage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import CrmPage from "./components/CrmPage";
+import AgendaPage from "./components/AgendaPage";
 import CategoriesPage from "./components/CategoriesPage";
 import ControleAlugueisPage from "./components/ControleAlugueisPage";
 import ControleParcelasPage from "./components/ControleParcelasPage";
@@ -621,6 +622,8 @@ function AdminPanel({
               canCreate={temPermissao(admin,"imoveis_criar")} canEdit={temPermissao(admin,"imoveis_editar")} canDelete={!admin.corretorId}
               onReauthenticate={onReauthenticate}
             />
+          ) : activeSection === "agenda" ? (
+            <AgendaPage admin={admin}/>
           ) : activeSection === "crm" ? (
             <CrmPage corretorId={admin.corretorId} comAgenda={temPermissao(admin,"agenda")} comImoveis={temPermissao(admin,"imoveis")}/>
           ) : activeSection === "financeiro" ? (
