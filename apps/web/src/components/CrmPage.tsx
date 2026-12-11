@@ -18,8 +18,8 @@ const primary=btn+" bg-primary text-on-primary";
 const panel="rounded-xl border border-border bg-surface p-4";
 const dataLead=(l:Lead)=> (l.origem==="SITE"?"Clique no site: ":"Cadastro: ")+new Date(l.criadoEm).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"});
 const msg=(e:unknown)=>e instanceof Error?e.message:"Não foi possível concluir a operação.";
-export default function CrmPage({corretorId,comAgenda=true,comImoveis=true}:{corretorId?:string;comAgenda?:boolean;comImoveis?:boolean}={}){
- const [tab,setTab]=useState("Funil");
+export default function CrmPage({corretorId,comAgenda=true,comImoveis=true,leadInicial}:{corretorId?:string;comAgenda?:boolean;comImoveis?:boolean;leadInicial?:string}={}){
+ const [tab,setTab]=useState(leadInicial?"Leads":"Funil");
  const [leads,setLeads]=useState<Lead[]>([]),[clientes,setClientes]=useState<Cliente[]>([]),[corretores,setCorretores]=useState<CorretorApi[]>([]);
  const [busca,setBusca]=useState(""),[filtro,setFiltro]=useState(""),[pagina,setPagina]=useState(1),[total,setTotal]=useState(0);
  const [error,setError]=useState(""),[success,setSuccess]=useState(""),[busy,setBusy]=useState(false),[version,setVersion]=useState(0);
@@ -33,6 +33,10 @@ export default function CrmPage({corretorId,comAgenda=true,comImoveis=true}:{cor
  function abrirCliente(c:Cliente|null){setClienteEdit(c);setNome(c?.nome??"");setPhone(c?.whatsapp?"+"+c.whatsapp:"");setCpf(c?.cpf??"");setEmail(c?.email??"");setClienteNovo(true);}
  function preencher(l:Lead|null){setSelected(l);setNovo(false);setClienteId(l?.clienteId??"");setResponsavel(l?.responsavelId??"");setFinalidade(l?.finalidadeImovel??"");setOrcamento(l?.orcamento??"");setBairros(l?.bairrosInteresse??"");setEtapa(l?.etapa??"NOVO_LEAD");setValor(l?.valorNegociado??"");setComissao(l?.comissao??"");setData(l?.fechadoEm?.slice(0,10)??"");setMotivo(l?.motivoPerda??"");setNota("");}
  async function abrir(id:string){await run(async()=>preencher((await crmRequest<{lead:Lead}>("/leads/"+id)).lead));}
+ useEffect(()=>{if(!leadInicial)return;let ativo=true;setBusy(true);
+  void crmRequest<{lead:Lead}>("/leads/"+leadInicial).then(r=>{if(ativo)preencher(r.lead);}).catch(e=>{if(ativo)setError(msg(e));}).finally(()=>{if(ativo)setBusy(false);});
+  return()=>{ativo=false;};
+ },[leadInicial]);
  async function mover(id:string,e:Etapa){if(e==="FECHADO"||e==="PERDIDO"||(e==="VISITA_AGENDADA"&&comAgenda)){await abrir(id);setEtapa(e);return;}await run(async()=>{await crmRequest("/leads/"+id+"/status","PATCH",{etapa:e});});}
  function salvarCliente(e:FormEvent){e.preventDefault();void run(async()=>{const r=await crmRequest<{cliente:Cliente}>("/clientes"+(clienteEdit?"/"+clienteEdit.id:""),clienteEdit?"PATCH":"POST",{nome,whatsapp:normalizeMaskedValue("phone",phone),cpf:cpf.replace(/\D/g,"")||null,email:email||null});setClienteId(r.cliente.id);setClienteNovo(false);setSuccess("Cliente salvo com sucesso.");});}
  function salvarLead(e:FormEvent){e.preventDefault();if(!selected)return;void run(async()=>{const dados={clienteId:clienteId||null,responsavelId:responsavel||null,finalidadeImovel:finalidade||null,orcamento:normalizeMaskedValue("currency",orcamento)||null,bairrosInteresse:bairros||null};await crmRequest<{lead:Lead}>("/leads/"+selected.id,"PATCH",dados);preencher(null);setClienteNovo(false);setSuccess("Dados da oportunidade salvos com sucesso.");});}

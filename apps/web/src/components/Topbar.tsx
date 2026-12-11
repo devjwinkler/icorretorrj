@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import Icon from "./Icon";
+import CentralNotificacoes from "./CentralNotificacoes";
+import type { DestinoNotificacao } from "../services/notificacoes-api";
 import type { AuthenticatedAdmin } from "../services/auth-api";
 
 interface TopbarProps {
@@ -8,6 +10,7 @@ interface TopbarProps {
   admin: AuthenticatedAdmin;
   onLogout: () => void;
   isLoggingOut: boolean;
+  onNotification: (destino: DestinoNotificacao) => void;
 }
 
 function getInitials(name: string): string {
@@ -26,6 +29,7 @@ export default function Topbar({
   admin,
   onLogout,
   isLoggingOut,
+  onNotification,
 }: TopbarProps) {
   const [agora,setAgora]=useState(()=>new Date());
   useEffect(()=>{const id=window.setInterval(()=>setAgora(new Date()),30000);return()=>window.clearInterval(id);},[]);
@@ -57,6 +61,7 @@ export default function Topbar({
           <Icon name="calendar" className="size-[17px] text-on-primary" />
           <span>{data}</span>
         </div>
+        <CentralNotificacoes key={admin.id} navegar={onNotification}/>
         <span className="hidden h-8 w-px bg-on-primary/20 sm:block" />
         <div className="flex items-center gap-2.5">
           <div className="flex size-9 items-center justify-center rounded-full border border-highlight/40 bg-on-primary/10 text-xs font-semibold text-on-primary">

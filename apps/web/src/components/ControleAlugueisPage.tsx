@@ -132,12 +132,12 @@ const statusRepasse = { PENDENTE: "Pendente", REPASSADO: "Repassado", DISPENSADO
 type Aba = "financeiro" | "contratos" | api.TipoPessoa;
 type Edicao = { tipo: "pessoa"; pessoa?: api.Pessoa } | { tipo: "contrato" } | { tipo: "reajuste" | "feriados" | "encerrar"; contrato: api.Contrato } | { tipo: "pagamento" | "repasse"; mensalidade: api.Mensalidade };
 
-export default function ControleAlugueisPage() {
+export default function ControleAlugueisPage({destino}: {destino?: import("../services/notificacoes-api").DestinoNotificacao} = {}) {
   const [aba, setAba] = useState<Aba>("financeiro");
-  const [mes, setMes] = useState(hoje().slice(0,7));
+  const [mes, setMes] = useState(destino?.data.slice(0,7) ?? hoje().slice(0,7));
   const [pagina, setPagina] = useState(1);
-  const [filtro, setFiltro] = useState("");
-  const [situacao,setSituacao]=useState("");
+  const [filtro, setFiltro] = useState(destino?.referencia ?? "");
+  const [situacao,setSituacao]=useState(destino?"VENCIDA":"");
   const [compacto,setCompacto]=useState(true);
   const [contratoFoco,setContratoFoco]=useState("");
   const [financeiro, setFinanceiro] = useState<api.Financeiro>();
@@ -165,6 +165,7 @@ export default function ControleAlugueisPage() {
     if (impressao) document.querySelector(".aluguel-recibo")?.scrollIntoView({ block: "nearest" });
   }, [impressao]);
   useEffect(()=>{if(aba==="contratos"&&!carregando&&contratoFoco)document.getElementById("contrato-"+contratoFoco)?.scrollIntoView({block:"start"});},[aba,carregando,contratoFoco]);
+  useEffect(()=>{if(financeiro&&!carregando&&destino)document.getElementById("mensalidade-"+destino.id)?.scrollIntoView({block:"center"});},[financeiro,carregando,destino]);
   const fechar = () => setEdicao(undefined);
   const acao: Acao = async (fn, concluir) => {
     if (salvando) return;
@@ -214,7 +215,7 @@ export default function ControleAlugueisPage() {
         <fieldset disabled={salvando} className="grid gap-3 sm:grid-cols-2"><Campo label={edicao.tipo==="pagamento"?"Data efetiva do pagamento":"Data efetiva do repasse"} name="data" type="date" max={hoje()} defaultValue={hoje()}/>{edicao.tipo==="pagamento"&&<Campo label="Multa cobrada (opcional, R$)" name="multa" mask="currency" min="0" step="0.01" required={false}/>}</fieldset>
         <p className="mt-2 text-sm text-muted-foreground">{edicao.tipo==="pagamento" ? "Deixe a multa em branco para calcular pela data efetiva. Informe 0 para isentar ou valor menor para conceder desconto." : "Valor a repassar: "+moeda(edicao.mensalidade.repasse)}</p>{botoes(salvando,fechar,"Confirmar registro")}
       </form>}
-      {!carregando && financeiro && <div className={painel}><h2 className="mb-3 font-semibold">Mensalidades do mês</h2>{!financeiro.registros.length ? <p className="text-sm">Nenhuma mensalidade para este período.</p> : financeiro.registros.map(m=><article key={m.id} className="grid gap-3 border-b border-border py-4 last:border-0 lg:grid-cols-[1.2fr_1fr_auto]">
+      {!carregando && financeiro && <div className={painel}><h2 className="mb-3 font-semibold">Mensalidades do mês</h2>{!financeiro.registros.length ? <p className="text-sm">Nenhuma mensalidade para este período.</p> : financeiro.registros.map(m=><article key={m.id} id={"mensalidade-"+m.id} className={"grid gap-3 border-b border-border py-4 last:border-0 lg:grid-cols-[1.2fr_1fr_auto] "+(m.id===destino?.id?"bg-warning-soft":"")}>
         <div className="min-w-0"><h3 className="font-semibold">{m.contrato.inquilino.nome} · #{m.numero}</h3><p className="text-sm text-muted-foreground break-words">{endereco(m.contrato)}</p><button type="button" className="text-xs underline" disabled={salvando} onClick={()=>{setContratoFoco(m.contrato.id);navegar("contratos");}}>Ver contrato</button><p className="mt-1 text-sm">Vencimento: {data(m.vencimento)} <span className={"ml-1 rounded-full px-2 py-1 text-xs font-semibold "+status[m.situacao][1]}>{status[m.situacao][0]}</span></p><p className="text-xs text-muted-foreground">Repasse: {statusRepasse[m.situacaoRepasse]}</p></div>
         <div className="text-sm">{compacto?<p className="font-semibold">{moeda(m.total)}</p>:<><p>Aluguel: {moeda(m.valorAluguel)}</p><p>{m.tipoTaxa==="LOCACAO"?"Locação":"Administração"}: {moeda(m.valorTaxa)}</p><p>Multa: {moeda(m.multaAtual)}</p><p className="font-semibold">Total: {moeda(m.total)}</p><p>Imobiliária: {moeda(m.imobiliaria)} · Repasse: {moeda(m.repasse)}</p>{m.pagaEm&&<p>Pago em {data(m.pagaEm)}{m.repassadaEm&&" · Repassado em "+data(m.repassadaEm)}</p>}</>}</div>
         {m.situacao!=="CANCELADA"&&<div className="flex flex-wrap content-start gap-2 lg:max-w-52">{m.pagaEm ? <><button className={botao} disabled={salvando} onClick={()=>setImpressao(m)}>Recibo</button>{m.situacaoRepasse==="PENDENTE"&&<button className={primario} disabled={salvando} onClick={()=>setEdicao({tipo:"repasse",mensalidade:m})}>Registrar repasse</button>}{m.repassadaEm?<button className={botao} disabled={salvando} onClick={()=>confirmar("Estornar o registro de repasse?",()=>api.repasse(m.id))}>Estornar repasse</button>:<button className={botao} disabled={salvando} onClick={()=>confirmar("Reabrir o pagamento desta mensalidade?",()=>api.pagamento(m.id))}>Reabrir</button>}</>:<button className={primario} disabled={salvando} onClick={()=>setEdicao({tipo:"pagamento",mensalidade:m})}>Registrar pagamento</button>}</div>}

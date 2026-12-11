@@ -17,6 +17,7 @@ import RecentProperties, {
 import Sidebar, { type AdminSection } from "./components/Sidebar";
 import SettingsPage from "./components/SettingsPage";
 import Topbar from "./components/Topbar";
+import type { DestinoNotificacao } from "./services/notificacoes-api";
 import type { PropertyListing } from "./data/properties.mock";
 import {
   AuthenticationError,
@@ -133,6 +134,8 @@ function AdminPanel({
 }: AdminPanelProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<AdminSection>("dashboard");
+  const [destinoNotificacao, setDestinoNotificacao] = useState<DestinoNotificacao>();
+  const [chaveNavegacao, setChaveNavegacao] = useState(0);
   const [dashboardState, setDashboardState] = useState<DashboardState>({
     status: "loading",
   });
@@ -205,8 +208,16 @@ function AdminPanel({
       setRecentState({ status: "loading" });
     }
 
+    setDestinoNotificacao(undefined);
     setActiveSection(section);
     setSidebarOpen(false);
+  }
+
+  function abrirNotificacao(destino: DestinoNotificacao) {
+    const section: AdminSection = destino.tipo === "LEAD" ? "crm" : destino.tipo === "PARCELA" ? "parcelas" : destino.tipo === "ALUGUEL" ? "alugueis" : "agenda";
+    if (!podeAcessar(admin, section)) return;
+    navigateToSection(section); setDestinoNotificacao(destino); setChaveNavegacao(v => v + 1);
+    window.scrollTo({ top: 0 });
   }
 
   useEffect(() => {
@@ -414,6 +425,7 @@ function AdminPanel({
           admin={admin}
           onLogout={onLogout}
           isLoggingOut={isLoggingOut}
+          onNotification={abrirNotificacao}
         />
 
         <main className="mx-auto w-full max-w-[1600px] px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
@@ -623,15 +635,15 @@ function AdminPanel({
               onReauthenticate={onReauthenticate}
             />
           ) : activeSection === "agenda" ? (
-            <AgendaPage admin={admin}/>
+            <AgendaPage key={chaveNavegacao} admin={admin} destino={destinoNotificacao}/>
           ) : activeSection === "crm" ? (
-            <CrmPage corretorId={admin.corretorId} comAgenda={temPermissao(admin,"agenda")} comImoveis={temPermissao(admin,"imoveis")}/>
+            <CrmPage key={chaveNavegacao} leadInicial={destinoNotificacao?.tipo === "LEAD" ? destinoNotificacao.id : undefined} corretorId={admin.corretorId} comAgenda={temPermissao(admin,"agenda")} comImoveis={temPermissao(admin,"imoveis")}/>
           ) : activeSection === "financeiro" ? (
             <FinanceiroPage />
           ) : activeSection === "alugueis" ? (
-            <ControleAlugueisPage />
+            <ControleAlugueisPage key={chaveNavegacao} destino={destinoNotificacao?.tipo === "ALUGUEL" ? destinoNotificacao : undefined}/>
           ) : activeSection === "parcelas" ? (
-            <ControleParcelasPage />
+            <ControleParcelasPage key={chaveNavegacao} destino={destinoNotificacao?.tipo === "PARCELA" ? destinoNotificacao : undefined}/>
           ) : activeSection === "categorias" ? (
             <CategoriesPage />
           ) : activeSection === "configuracoes" ? (

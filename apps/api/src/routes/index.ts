@@ -15,6 +15,8 @@ import { logotipoImobiliariaRoutes } from "./logotipo-imobiliaria.routes.js";
 
 import { planoParcelasRoutes } from "./plano-parcelas.routes.js";
 
+import { notificacoesRoutes } from "./notificacoes.routes.js";
+
 export const routes = Router();
 
 routes.use(healthRoutes);
@@ -31,3 +33,5 @@ routes.use(corretorRoutes);
 routes.use("/admin/crm", crmRoutes);
 routes.use("/admin/financeiro", financeiroRoutes);
 routes.use("/admin/administradores", administradoresRoutes);
+
+routes.use("/admin/notificacoes", notificacoesRoutes);

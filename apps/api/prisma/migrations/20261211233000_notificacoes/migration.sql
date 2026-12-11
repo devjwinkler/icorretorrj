@@ -1,0 +1,8 @@
+BEGIN;
+CREATE TABLE "notificacoes_leituras" (
+  "admin_id" UUID NOT NULL REFERENCES "admins"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  "chave" VARCHAR(120) NOT NULL,
+  "lida_em" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY ("admin_id", "chave")
+);
+COMMIT;

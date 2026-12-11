@@ -1,4 +1,6 @@
 import {useEffect,useMemo,useState} from "react";
+import type {DestinoNotificacao} from "../services/notificacoes-api";
+import {dataLocal} from "../utils/agenda-datas";
 import type {AuthenticatedAdmin} from "../services/auth-api";
 import {listarCorretoresApi,type CorretorApi} from "../services/corretores-api";
 import {consultarAgenda,eventosAgenda,type EventoAgenda} from "../services/agenda-api";
@@ -8,12 +10,13 @@ import AgendaFormulario from "./AgendaFormulario";
 
 const btn="rounded-lg border border-border px-3 py-2 text-sm font-medium disabled:opacity-50";
 const primary=btn+" bg-primary text-on-primary";
-export default function AgendaPage({admin}:{admin:AuthenticatedAdmin}) {
-  const [dia,setDia]=useState(hojeAgenda),[modo,setModo]=useState<ModoAgenda>("semana");
+export default function AgendaPage({admin,destino}:{admin:AuthenticatedAdmin;destino?:DestinoNotificacao}) {
+  const [dia,setDia]=useState(()=>destino?dataLocal(destino.data).slice(0,10):hojeAgenda()),[modo,setModo]=useState<ModoAgenda>(destino?"dia":"semana");
   const [filtro,setFiltro]=useState(""),[corretores,setCorretores]=useState<CorretorApi[]>([]);
   const [eventos,setEventos]=useState<EventoAgenda[]>([]),[eventosHoje,setEventosHoje]=useState<EventoAgenda[]>([]);
   const [loading,setLoading]=useState(true),[erro,setErro]=useState(""),[erroCorretores,setErroCorretores]=useState(""),[aviso,setAviso]=useState(""),[versao,setVersao]=useState(0);
   const [form,setForm]=useState<{evento:EventoAgenda|null;dia:string}|null>(null);
+  const [abrirDestino,setAbrirDestino]=useState(!!destino);
   const hoje=hojeAgenda();
   const dias=useMemo(()=>diasPeriodo(dia,modo),[dia,modo]);
   const periodo=useMemo(()=>periodoIso(dias),[dias]);
@@ -35,6 +38,13 @@ export default function AgendaPage({admin}:{admin:AuthenticatedAdmin}) {
     }).catch(e=>{if(active)setErro(e.message??"Não foi possível carregar a agenda.");}).finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
   },[periodo,dias,hoje,filtro,versao]);
+  useEffect(()=>{
+    if(!abrirDestino||!destino||loading||erro)return;
+    const evento=eventos.find(e=>e.id===destino.id && e.tipo===(destino.tipo==="LEMBRETE_LIVRE"?"LEMBRETE":destino.tipo));
+    if(evento)setForm({evento,dia});
+    else setAviso("O compromisso não está mais disponível neste período.");
+    setAbrirDestino(false);
+  },[abrirDestino,destino,loading,erro,eventos,dia]);
   const mover=(n:number)=>setDia(d=>modo==="mes"?mesDepois(d,n):diasDepois(d,n*(modo==="semana"?7:1)));
   const agendados=eventosHoje.filter(e=>["AGENDADA","AGENDADO","PENDENTE"].includes(e.status));
   const titulo=modo==="mes"?dataCivil(dia,{month:"long",year:"numeric"}):modo==="dia"?dataCivil(dia,{day:"numeric",month:"long",year:"numeric"}):dataCivil(dias[0],{day:"2-digit",month:"short"})+" – "+dataCivil(dias[6],{day:"2-digit",month:"short",year:"numeric"});
