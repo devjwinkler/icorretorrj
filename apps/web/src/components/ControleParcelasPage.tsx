@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import Icon from "./Icon";
+import type { DestinoNotificacao } from "../services/notificacoes-api";
 import { buscarDadosImobiliariaApi } from "../services/configuracao-api";
 import RelatorioParcelas, { Folha, enderecoPlano, formatarCpf, rotuloEndereco, rotulos } from "./RelatorioParcelas";
 import {
@@ -181,7 +182,7 @@ function Formulario({ concluir, cancelar }: { concluir: (plano: Plano) => void; 
   </form>;
 }
 
-function Detalhe({ plano, aoExcluir }: { plano: ResumoPlano; aoExcluir: (id: string) => void }) {
+function Detalhe({ plano, aoExcluir, parcelaFoco }: { plano: ResumoPlano; aoExcluir: (id: string) => void; parcelaFoco?: string }) {
   const consultar = useCallback(() => buscarPlano(plano.id), [plano.id]);
   const detalhe = useConsulta(consultar);
   const [processando, setProcessando] = useState("");
@@ -189,6 +190,7 @@ function Detalhe({ plano, aoExcluir }: { plano: ResumoPlano; aoExcluir: (id: str
 
   const [parcelaEmPrevia, setParcelaEmPrevia] = useState<Parcela>();
   const dados = detalhe.resultado?.plano;
+  useEffect(()=>{if(dados&&parcelaFoco)document.getElementById("parcela-"+parcelaFoco)?.scrollIntoView({block:"center"});},[dados,parcelaFoco]);
 
   async function excluir() {
     if (!dados || !window.confirm(`Excluir o plano de ${plano.comprador} e todas as suas ${dados.parcelas.length} parcelas? Esta ação é permanente.`)) return;
@@ -230,7 +232,7 @@ function Detalhe({ plano, aoExcluir }: { plano: ResumoPlano; aoExcluir: (id: str
       <thead className="sr-only text-muted-foreground sm:not-sr-only sm:table-header-group"><tr>
         {["Parcela", "Vencimento", "Valor", "Situação", "Ação"].map((titulo) => <th key={titulo} scope="col" className="py-2">{titulo}</th>)}
       </tr></thead>
-      <tbody className="block sm:table-row-group">{detalhe.resultado.plano.parcelas.map((p) => <tr key={p.id} className="grid grid-cols-2 items-center gap-2 border-t border-border py-3 sm:table-row">
+      <tbody className="block sm:table-row-group">{detalhe.resultado.plano.parcelas.map((p) => <tr key={p.id} id={"parcela-"+p.id} className={"grid grid-cols-2 items-center gap-2 border-t border-border py-3 sm:table-row "+(p.id===parcelaFoco?"bg-warning-soft":"")}>
         <th scope="row" className="sm:py-3"><span className="sm:hidden">Parcela </span>{p.numero}</th>
         <td>{p.vencimento.split("-").reverse().join("/")}</td>
         <td>{formatCurrency(p.valor)}</td>
@@ -245,10 +247,12 @@ function Detalhe({ plano, aoExcluir }: { plano: ResumoPlano; aoExcluir: (id: str
   </section>;
 }
 
-export default function ControleParcelasPage() {
+export default function ControleParcelasPage({destino}: {destino?: DestinoNotificacao} = {}) {
   const lista = useConsulta(listarPlanos);
   const [novo, setNovo] = useState(false);
   const [selecionado, selecionar] = useState<ResumoPlano>();
+  const [abrirDestino,setAbrirDestino]=useState(!!destino);
+  useEffect(()=>{if(abrirDestino&&lista.resultado){selecionar(lista.resultado.planos.find(p=>p.id===destino?.referencia));setAbrirDestino(false);}},[abrirDestino,lista.resultado,destino]);
   function concluir(plano: Plano) {
     lista.setResultado((anterior) => ({ planos: [plano, ...(anterior?.planos ?? [])] }));
     selecionar(plano);
@@ -271,7 +275,7 @@ export default function ControleParcelasPage() {
         <span><strong className="block">{p.comprador}</strong>{p.tituloImovel || [p.cidade, p.uf].filter(Boolean).join(" / ")}</span><span>{formatCurrency(p.valorTotal)}</span>
       </button>)}</div>
     </section>
-    {selecionado && <Detalhe key={selecionado.id} plano={selecionado} aoExcluir={(id) => {
+    {selecionado && <Detalhe key={selecionado.id} plano={selecionado} parcelaFoco={destino?.id} aoExcluir={(id) => {
       lista.setResultado((anterior) => anterior && ({ planos: anterior.planos.filter((p) => p.id !== id) }));
       selecionar((atual) => atual?.id === id ? undefined : atual);
     }} />}

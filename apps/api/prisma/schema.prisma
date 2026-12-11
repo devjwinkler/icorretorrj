@@ -67,6 +67,7 @@ model Admin {
   sessoes                  Sessao[]
   crmHistoricos            LeadHistorico[]
   agendaCompromissos       AgendaCompromisso[]
+  notificacoesLeituras     NotificacaoLeitura[]
 
   @@map("admins")
 }
@@ -565,4 +566,14 @@ model AgendaCompromisso {
   @@index([corretorId, inicio])
   @@index([adminId, inicio])
   @@map("agenda_compromissos")
+}
+
+model NotificacaoLeitura {
+  adminId String @map("admin_id") @db.Uuid
+  admin Admin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  chave String @db.VarChar(120)
+  lidaEm DateTime @default(now()) @map("lida_em")
+
+  @@id([adminId, chave])
+  @@map("notificacoes_leituras")
 }
