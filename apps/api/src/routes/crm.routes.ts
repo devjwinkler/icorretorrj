@@ -1,14 +1,15 @@
 import { Router, type RequestHandler } from "express";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { requireAuthenticatedAdmin } from "../middlewares/auth.middleware.js";
+import { requireAuthenticatedUser, requireAdmin, requirePermissao } from "../middlewares/auth.middleware.js";
 import { requireCsrfToken } from "../middlewares/csrf.middleware.js";
 import * as s from "../schemas/crm.schema.js";
 import * as agenda from "../services/crm-agenda.service.js";
 import * as crm from "../services/crm.service.js";
 
+const temAgenda=(req:Parameters<RequestHandler>[0])=>!req.authenticatedAdmin?.corretorId||!!req.authenticatedAdmin.permissoes?.includes("agenda");
 export const crmRoutes=Router();
-crmRoutes.use(requireAuthenticatedAdmin, (_req, res, next) => {
+crmRoutes.use(requireAuthenticatedUser, requirePermissao("crm"), (_req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
@@ -26,30 +27,30 @@ const run=(fn:RequestHandler):RequestHandler=>async(req,res,next)=>{
   }
 };
 const clienteLista=s.listaSchema.pick({busca:true,pagina:true,limite:true});
-crmRoutes.get("/clientes",run(async(req,res)=>{const f=clienteLista.parse(req.query);res.json(await crm.listarClientes(f.busca??"",f.pagina,f.limite));}));
-crmRoutes.post("/clientes",requireCsrfToken,run(async(req,res)=>{res.status(201).json({cliente:await crm.criarCliente(s.clienteSchema.parse(req.body))});}));
-crmRoutes.patch("/clientes/:id",requireCsrfToken,run(async(req,res)=>{res.json({cliente:await crm.editarCliente(s.idSchema.parse(req.params.id),s.clientePatchSchema.parse(req.body))});}));
-crmRoutes.delete("/clientes/:id",requireCsrfToken,run(async(req,res)=>{await crm.excluirCliente(s.idSchema.parse(req.params.id));res.status(204).end();}));
-crmRoutes.get("/leads",run(async(req,res)=>{res.json(await crm.listarLeads(s.listaSchema.parse(req.query)));}));
-crmRoutes.post("/leads",requireCsrfToken,run(async(req,res)=>{res.status(201).json({lead:await crm.criarLead(s.leadCreateSchema.parse(req.body),req.authenticatedAdmin!.id)});}));
-crmRoutes.get("/leads/:id",run(async(req,res)=>{res.json({lead:await crm.detalheLead(s.idSchema.parse(req.params.id))});}));
-crmRoutes.patch("/leads/:id",requireCsrfToken,run(async(req,res)=>{res.json({lead:await crm.editarLead(s.idSchema.parse(req.params.id),s.leadPatchSchema.parse(req.body),req.authenticatedAdmin!.id)});}));
-crmRoutes.patch("/leads/:id/status",requireCsrfToken,run(async(req,res)=>{res.json({lead:await crm.alterarEtapa(s.idSchema.parse(req.params.id),s.etapaPatchSchema.parse(req.body),req.authenticatedAdmin!.id)});}));
-crmRoutes.post("/leads/:id/historicos",requireCsrfToken,run(async(req,res)=>{await crm.adicionarNota(s.idSchema.parse(req.params.id),s.notaSchema.parse(req.body).descricao,req.authenticatedAdmin!.id);res.status(201).json({ok:true});}));
-crmRoutes.delete("/leads/:id",requireCsrfToken,run(async(req,res)=>{await crm.excluirLead(s.idSchema.parse(req.params.id));res.status(204).end();}));
+crmRoutes.get("/clientes",run(async(req,res)=>{const f=clienteLista.parse(req.query);res.json(await crm.listarClientes(f.busca??"",f.pagina,f.limite,req.authenticatedAdmin!.corretorId));}));
+crmRoutes.post("/clientes",requireAdmin,requireCsrfToken,run(async(req,res)=>{res.status(201).json({cliente:await crm.criarCliente(s.clienteSchema.parse(req.body))});}));
+crmRoutes.patch("/clientes/:id",requireCsrfToken,run(async(req,res)=>{res.json({cliente:await crm.editarCliente(s.idSchema.parse(req.params.id),s.clientePatchSchema.parse(req.body),req.authenticatedAdmin!.corretorId)});}));
+crmRoutes.delete("/clientes/:id",requireAdmin,requireCsrfToken,run(async(req,res)=>{await crm.excluirCliente(s.idSchema.parse(req.params.id));res.status(204).end();}));
+crmRoutes.get("/leads",run(async(req,res)=>{res.json(await crm.listarLeads(s.listaSchema.parse(req.query),req.authenticatedAdmin!.corretorId));}));
+crmRoutes.post("/leads",requireCsrfToken,run(async(req,res)=>{res.status(201).json({lead:await crm.criarLead(s.leadCreateSchema.parse(req.body),req.authenticatedAdmin!.id,req.authenticatedAdmin!.corretorId)});}));
+crmRoutes.get("/leads/:id",run(async(req,res)=>{res.json({lead:await crm.detalheLead(s.idSchema.parse(req.params.id),req.authenticatedAdmin!.corretorId,temAgenda(req))});}));
+crmRoutes.patch("/leads/:id",requireCsrfToken,run(async(req,res)=>{res.json({lead:await crm.editarLead(s.idSchema.parse(req.params.id),s.leadPatchSchema.parse(req.body),req.authenticatedAdmin!.id,req.authenticatedAdmin!.corretorId)});}));
+crmRoutes.patch("/leads/:id/status",requireCsrfToken,run(async(req,res)=>{res.json({lead:await crm.alterarEtapa(s.idSchema.parse(req.params.id),s.etapaPatchSchema.parse(req.body),req.authenticatedAdmin!.id,req.authenticatedAdmin!.corretorId)});}));
+crmRoutes.post("/leads/:id/historicos",requireCsrfToken,run(async(req,res)=>{await crm.adicionarNota(s.idSchema.parse(req.params.id),s.notaSchema.parse(req.body).descricao,req.authenticatedAdmin!.id,req.authenticatedAdmin!.corretorId);res.status(201).json({ok:true});}));
+crmRoutes.delete("/leads/:id",requireAdmin,requireCsrfToken,run(async(req,res)=>{await crm.excluirLead(s.idSchema.parse(req.params.id));res.status(204).end();}));
 
-crmRoutes.get("/visitas",run(async(req,res)=>{res.json({visitas:await agenda.listarVisitas(agenda.periodoSchema.parse(req.query))});}));
-crmRoutes.post("/visitas",requireCsrfToken,run(async(req,res)=>{res.status(201).json(await agenda.salvarVisita(agenda.visitaSchema.parse(req.body),req.authenticatedAdmin!.id));}));
-crmRoutes.patch("/visitas/:id",requireCsrfToken,run(async(req,res)=>{res.json(await agenda.salvarVisita(agenda.visitaSchema.parse(req.body),req.authenticatedAdmin!.id,s.idSchema.parse(req.params.id)));}));
-crmRoutes.get("/lembretes",run(async(_req,res)=>{res.json({lembretes:await agenda.listarLembretes()});}));
-crmRoutes.post("/lembretes",requireCsrfToken,run(async(req,res)=>{res.status(201).json({lembrete:await agenda.criarLembrete(agenda.lembreteSchema.parse(req.body))});}));
-crmRoutes.patch("/lembretes/:id",requireCsrfToken,run(async(req,res)=>{res.json({lembrete:await agenda.editarLembrete(s.idSchema.parse(req.params.id),agenda.lembretePatchSchema.parse(req.body))});}));
-crmRoutes.delete("/lembretes/:id",requireCsrfToken,run(async(req,res)=>{await agenda.excluirLembrete(s.idSchema.parse(req.params.id));res.status(204).end();}));
-crmRoutes.get("/indicadores",run(async(req,res)=>{res.json(await agenda.indicadores(agenda.periodoSchema.parse(req.query)));}));
+crmRoutes.get("/visitas",requirePermissao("agenda"),run(async(req,res)=>{res.json({visitas:await agenda.listarVisitas(agenda.periodoSchema.parse(req.query),req.authenticatedAdmin!.corretorId)});}));
+crmRoutes.post("/visitas",requirePermissao("agenda"),requireCsrfToken,run(async(req,res)=>{res.status(201).json(await agenda.salvarVisita(agenda.visitaSchema.parse(req.body),req.authenticatedAdmin!.id,undefined,req.authenticatedAdmin!.corretorId));}));
+crmRoutes.patch("/visitas/:id",requirePermissao("agenda"),requireCsrfToken,run(async(req,res)=>{res.json(await agenda.salvarVisita(agenda.visitaSchema.parse(req.body),req.authenticatedAdmin!.id,s.idSchema.parse(req.params.id),req.authenticatedAdmin!.corretorId));}));
+crmRoutes.get("/lembretes",requirePermissao("agenda"),run(async(req,res)=>{res.json({lembretes:await agenda.listarLembretes(req.authenticatedAdmin!.corretorId)});}));
+crmRoutes.post("/lembretes",requirePermissao("agenda"),requireCsrfToken,run(async(req,res)=>{res.status(201).json({lembrete:await agenda.criarLembrete(agenda.lembreteSchema.parse(req.body),req.authenticatedAdmin!.corretorId)});}));
+crmRoutes.patch("/lembretes/:id",requirePermissao("agenda"),requireCsrfToken,run(async(req,res)=>{res.json({lembrete:await agenda.editarLembrete(s.idSchema.parse(req.params.id),agenda.lembretePatchSchema.parse(req.body),req.authenticatedAdmin!.corretorId)});}));
+crmRoutes.delete("/lembretes/:id",requirePermissao("agenda"),requireCsrfToken,run(async(req,res)=>{await agenda.excluirLembrete(s.idSchema.parse(req.params.id),req.authenticatedAdmin!.corretorId);res.status(204).end();}));
+crmRoutes.get("/indicadores",run(async(req,res)=>{res.json(await agenda.indicadores(agenda.periodoSchema.parse(req.query),req.authenticatedAdmin!.corretorId,temAgenda(req)));}));
 
-crmRoutes.get("/lembretes/pendentes",run(async(_req,res)=>{res.json({total:await agenda.contarLembretesPendentes()});}));
+crmRoutes.get("/lembretes/pendentes",requirePermissao("agenda"),run(async(req,res)=>{res.json({total:await agenda.contarLembretesPendentes(req.authenticatedAdmin!.corretorId)});}));
 
 crmRoutes.post("/leads/:id/cliente", requireCsrfToken, run(async (req, res) => {
   const dados = z.union([z.strictObject({ cliente: s.clienteSchema }), z.strictObject({ clienteId: s.idSchema })]).parse(req.body);
-  res.json({ lead: await crm.identificarLead(s.idSchema.parse(req.params.id), dados, req.authenticatedAdmin!.id) });
+  res.json({ lead: await crm.identificarLead(s.idSchema.parse(req.params.id), dados, req.authenticatedAdmin!.id,req.authenticatedAdmin!.corretorId,temAgenda(req)) });
 }));

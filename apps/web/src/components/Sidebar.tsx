@@ -1,4 +1,5 @@
 import {useEffect,useState} from "react";
+import { podeAcessar, temPermissao, type AuthenticatedAdmin } from "../services/auth-api";
 import {crmRequest} from "../services/crm-api";
 import Icon, { type IconName } from "./Icon";
 import BrandLogo from "./BrandLogo";
@@ -15,6 +16,7 @@ export type AdminSection =
   | "configuracoes";
 
 interface SidebarProps {
+  admin: AuthenticatedAdmin;
   isOpen: boolean;
   activeSection: AdminSection;
   onNavigate: (section: AdminSection) => void;
@@ -91,9 +93,10 @@ function SidebarContent({
   onNavigate,
   onClose,
   logotipo,
-}: Pick<SidebarProps, "activeSection" | "onNavigate" | "onClose" | "logotipo">) {
+  admin,
+}: Pick<SidebarProps, "activeSection" | "onNavigate" | "onClose" | "logotipo" | "admin">) {
   const [pendentes,setPendentes]=useState(0);
-  useEffect(()=>{let ativo=true;const atualizar=()=>{void crmRequest<{total:number}>("/lembretes/pendentes").then(r=>{if(ativo)setPendentes(r.total);}).catch(()=>{});};atualizar();window.addEventListener("crm-lembretes",atualizar);return()=>{ativo=false;window.removeEventListener("crm-lembretes",atualizar);};},[activeSection]);
+  useEffect(()=>{if(!temPermissao(admin,"agenda"))return;let ativo=true;const atualizar=()=>{void crmRequest<{total:number}>("/lembretes/pendentes").then(r=>{if(ativo)setPendentes(r.total);}).catch(()=>{});};atualizar();window.addEventListener("crm-lembretes",atualizar);return()=>{ativo=false;window.removeEventListener("crm-lembretes",atualizar);};},[activeSection,admin]);
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-[84px] items-center gap-3 border-b border-on-primary/10 px-6">
@@ -129,7 +132,7 @@ function SidebarContent({
           Menu principal
         </p>
         <div className="space-y-1">
-          {mainNavigation.map((item) => (
+          {mainNavigation.filter(item=>podeAcessar(admin,item.section)).map((item) => (
             <NavigationButton
               key={item.section}
               item={item}
@@ -141,11 +144,11 @@ function SidebarContent({
           ))}
         </div>
 
-        <p className="mb-3 mt-9 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-subtle-foreground">
+        {!admin.corretorId&&<p className="mb-3 mt-9 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-subtle-foreground">
           Preferências
-        </p>
+        </p>}
         <div className="space-y-1">
-          {preferenceNavigation.map((item) => (
+          {preferenceNavigation.filter(item=>podeAcessar(admin,item.section)).map((item) => (
             <NavigationButton
               key={item.section}
               item={item}
@@ -161,11 +164,11 @@ function SidebarContent({
       <div className="mx-3 mb-4 rounded-xl border border-on-primary/10 bg-on-primary/[0.04] p-3.5">
         <div className="flex items-center gap-3">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary/15 text-xs font-semibold text-highlight">
-            AM
+            {admin.nome.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join("").toLocaleUpperCase("pt-BR")}
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-on-primary">Ana Martins</p>
-            <p className="mt-0.5 truncate text-xs text-on-primary-muted">Administradora</p>
+            <p className="truncate text-sm font-medium text-on-primary">{admin.nome}</p>
+            <p className="mt-0.5 truncate text-xs text-on-primary-muted">{admin.corretorId?"Corretor":"Administrador"}</p>
           </div>
           <span className="ml-auto size-2 rounded-full bg-success" />
         </div>
@@ -183,6 +186,7 @@ export default function Sidebar({
   onNavigate,
   onClose,
   logotipo,
+  admin,
 }: SidebarProps) {
   return (
     <>
@@ -192,6 +196,7 @@ export default function Sidebar({
           onNavigate={onNavigate}
           onClose={onClose}
           logotipo={logotipo}
+          admin={admin}
         />
       </aside>
 
@@ -212,6 +217,7 @@ export default function Sidebar({
               onNavigate={onNavigate}
               onClose={onClose}
               logotipo={logotipo}
+              admin={admin}
             />
           </aside>
         </div>

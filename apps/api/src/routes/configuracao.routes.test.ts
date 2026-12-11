@@ -120,6 +120,8 @@ function expectAuthenticationLookup() {
         select: {
           id: true,
           ativo: true,
+          corretorId: true,
+          permissoes: true,
         },
       },
     },

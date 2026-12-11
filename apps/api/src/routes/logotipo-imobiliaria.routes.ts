@@ -6,7 +6,7 @@ import {
   removerLogotipoController,
   salvarLogotipoController,
 } from "../controllers/logotipo-imobiliaria.controller.js";
-import { requireAuthenticatedAdmin } from "../middlewares/auth.middleware.js";
+import { requireAuthenticatedAdmin, requireAuthenticatedUser } from "../middlewares/auth.middleware.js";
 import { requireCsrfToken } from "../middlewares/csrf.middleware.js";
 import { receberLogotipoImobiliaria } from "../middlewares/logotipo-upload.middleware.js";
 
@@ -18,7 +18,7 @@ logotipoImobiliariaRoutes.get(
 );
 logotipoImobiliariaRoutes.get(
   "/admin/configuracoes/logotipo",
-  requireAuthenticatedAdmin,
+  requireAuthenticatedUser,
   buscarLogotipoAdminController,
 );
 logotipoImobiliariaRoutes.put(

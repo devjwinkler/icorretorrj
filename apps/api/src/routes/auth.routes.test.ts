@@ -124,6 +124,8 @@ function expectAdminLookupOnce() {
       email: true,
       senhaHash: true,
       ativo: true,
+      corretorId: true,
+      permissoes: true,
     },
   });
 }

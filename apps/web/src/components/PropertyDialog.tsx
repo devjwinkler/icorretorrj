@@ -32,6 +32,7 @@ export type PropertyDialogState =
   | null;
 
 interface PropertyDialogProps {
+  canEdit?:boolean; canDelete?:boolean;
   dialog: PropertyDialogState;
   onClose: () => void;
   onEdit: (property: PropertyListing) => void;
@@ -704,7 +705,7 @@ export default function PropertyDialog({
   onReauthenticate,
   onCreate,
   onUpdate,
-  onDelete,
+  onDelete, canEdit=true, canDelete=true,
 }: PropertyDialogProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -1005,26 +1006,26 @@ export default function PropertyDialog({
         </div>
 
         <div className="flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-between">
-          <button
+          {canDelete&&<button
             type="button"
             onClick={() => onRequestDelete(property)}
             className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-error-border bg-error-soft px-4 py-2.5 text-sm font-semibold text-error-strong transition hover:bg-error-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error"
           >
             <Icon name="trash" className="size-4" />
             Excluir imóvel
-          </button>
+          </button>}
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             <button type="button" onClick={onClose} className={secondaryButtonClass}>
               Fechar
             </button>
-            <button
+            {canEdit&&<button
               type="button"
               onClick={() => onEdit(property)}
               className={primaryButtonClass}
             >
               <Icon name="edit" className="size-4" />
               Editar imóvel
-            </button>
+            </button>}
           </div>
         </div>
       </div>

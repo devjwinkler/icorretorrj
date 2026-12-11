@@ -18,19 +18,27 @@ type Tx = Prisma.TransactionClient;
 async function nota(tx:Tx, leadId:string, adminId:string, tipo:string, descricao:string) {
   return tx.leadHistorico.create({data:{leadId,adminId,tipo,descricao}});
 }
-export async function listarClientes(busca:string, pagina:number, limite:number) {
-  const where:Prisma.ClienteWhereInput = busca ? {OR:[{nome:{contains:busca,mode:"insensitive"}},{whatsapp:{contains:busca}},{cpf:{contains:busca}}]} : {};
+export async function listarClientes(busca:string, pagina:number, limite:number, corretorId?:string) {
+  const where:Prisma.ClienteWhereInput = { ...(corretorId?{leads:{some:{responsavelId:corretorId}}}:{}), ...(busca ? {OR:[{nome:{contains:busca,mode:"insensitive"}},{whatsapp:{contains:busca}},{cpf:{contains:busca}}]} : {}) };
   const [clientes,total]=await prisma.$transaction([prisma.cliente.findMany({where,orderBy:[{nome:"asc"},{id:"asc"}],skip:(pagina-1)*limite,take:limite}),prisma.cliente.count({where})]);
   return {clientes,paginacao:{total,pagina,limite}};
 }
-async function criarClienteNaTransacao(tx: Tx, dados: z.infer<typeof clienteSchema>) {
+async function criarClienteNaTransacao(tx: Tx, dados: z.infer<typeof clienteSchema>, corretorId?:string) {
   const candidatos = await tx.cliente.findMany({
     where: { OR: [{ whatsapp: dados.whatsapp }, ...(dados.cpf ? [{ cpf: dados.cpf }] : [])] },
     select: { id: true, nome: true, whatsapp: true, cpf: true, email: true },
     orderBy: [{ nome: "asc" }, { id: "asc" }],
     take: 100,
   });
-  if (candidatos.length) throw new ClienteDuplicadoError(candidatos);
+  if (candidatos.length) {
+    if (corretorId) {
+      const permitidos=await tx.cliente.findMany({where:{id:{in:candidatos.map(c=>c.id)},leads:{some:{responsavelId:corretorId}}},select:{id:true}});
+      const visiveis=candidatos.filter(c=>permitidos.some(p=>p.id===c.id));
+      if(!visiveis.length)throw new CrmError(409,"Cliente já cadastrado. Solicite ao administrador a vinculação.");
+      throw new ClienteDuplicadoError(visiveis);
+    }
+    throw new ClienteDuplicadoError(candidatos);
+  }
   return tx.cliente.create({ data: dados });
 }
 export async function criarCliente(dados: z.infer<typeof clienteSchema>) {
@@ -38,10 +46,11 @@ export async function criarCliente(dados: z.infer<typeof clienteSchema>) {
     isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
   });
 }
-export async function editarCliente(id:string,dados:z.infer<typeof clientePatchSchema>) {
+export async function editarCliente(id:string,dados:z.infer<typeof clientePatchSchema>,corretorId?:string) {
   return prisma.$transaction(async tx=>{
     const atual=await tx.cliente.findUnique({where:{id}});
     if(!atual) throw notFound();
+    if(corretorId && !await tx.cliente.findFirst({where:{id,leads:{some:{responsavelId:corretorId},none:{OR:[{responsavelId:null},{responsavelId:{not:corretorId}}]}}},select:{id:true}}))throw notFound();
     const cpf=dados.cpf===undefined?atual.cpf:dados.cpf;
     const whatsapp=dados.whatsapp??atual.whatsapp;
     if(await tx.cliente.findFirst({where:{id:{not:id},OR:[{whatsapp},...(cpf?[{cpf}]:[])]}}))
@@ -49,13 +58,13 @@ export async function editarCliente(id:string,dados:z.infer<typeof clientePatchS
     return tx.cliente.update({where:{id},data:dados});
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
 }
-export async function listarLeads(f:z.infer<typeof listaSchema>) {
-  const where:Prisma.LeadWhereInput={etapa:f.etapa,responsavelId:f.responsavelId,...(f.busca?{OR:[{cliente:{nome:{contains:f.busca,mode:"insensitive"}}},{cliente:{whatsapp:{contains:f.busca}}},{tituloImovel:{contains:f.busca,mode:"insensitive"}}]}:{})};
+export async function listarLeads(f:z.infer<typeof listaSchema>,corretorId?:string) {
+  const where:Prisma.LeadWhereInput={etapa:f.etapa,responsavelId:corretorId??f.responsavelId,...(f.busca?{OR:[{cliente:{nome:{contains:f.busca,mode:"insensitive"}}},{cliente:{whatsapp:{contains:f.busca}}},{tituloImovel:{contains:f.busca,mode:"insensitive"}}]}:{})};
   const [leads,total]=await prisma.$transaction([prisma.lead.findMany({where,include,orderBy:[{criadoEm:"desc"},{id:"desc"}],skip:(f.pagina-1)*f.limite,take:f.limite}),prisma.lead.count({where})]);
   return {leads,paginacao:{total,pagina:f.pagina,limite:f.limite}};
 }
-export async function detalheLead(id:string) {
-  const lead=await prisma.lead.findUnique({where:{id},include:{...include,historicos:{orderBy:{criadoEm:"desc"},take:100},visitas:{orderBy:{inicio:"desc"},take:100},lembretes:{orderBy:{prazo:"asc"},take:100}}});
+export async function detalheLead(id:string,corretorId?:string,comAgenda=true) {
+  const lead=await prisma.lead.findUnique({where:{id,...(corretorId?{responsavelId:corretorId}:{})},include:{...include,historicos:{orderBy:{criadoEm:"desc"},take:100},visitas:comAgenda?{where:corretorId?{corretorId}:undefined,orderBy:{inicio:"desc"},take:100}:false,lembretes:comAgenda?{orderBy:{prazo:"asc"},take:100}:false}});
   if(!lead) throw notFound(); return lead;
 }
 async function snapshot(tx:Tx,id:string|null|undefined) {
@@ -65,19 +74,20 @@ async function snapshot(tx:Tx,id:string|null|undefined) {
   if(!i) throw notFound();
   return {imovelId:id,imovelIdSnapshot:id,tituloImovel:i.titulo,slugImovel:i.slug,categoriaImovel:i.categoria.nome,cidadeImovel:i.cidade,bairroImovel:i.bairro,estadoImovel:i.estado,precoImovel:i.precoTotal,finalidadeImovel:i.finalidade};
 }
-async function validarVinculos(tx:Tx,d:{clienteId?:string|null,responsavelId?:string|null}) {
-  if(d.clienteId && !await tx.cliente.findUnique({where:{id:d.clienteId}})) throw notFound();
-  if(d.responsavelId && !await tx.corretor.findFirst({where:{id:d.responsavelId,ativo:true}})) throw new CrmError(400,"Selecione um corretor ativo.");
+async function validarVinculos(tx:Tx,d:{clienteId?:string|null,responsavelId?:string|null},corretorId?:string) {
+  if(d.clienteId && !await tx.cliente.findUnique({where:{id:d.clienteId,...(corretorId?{leads:{some:{responsavelId:corretorId}}}:{})}})) throw notFound();
+  if(d.responsavelId && d.responsavelId!==corretorId && !await tx.corretor.findFirst({where:{id:d.responsavelId,ativo:true}})) throw new CrmError(400,"Selecione um corretor ativo.");
 }
-export async function criarLead(d: z.infer<typeof leadCreateSchema>, adminId: string) {
+export async function criarLead(d: z.infer<typeof leadCreateSchema>, adminId: string, corretorId?:string) {
   return prisma.$transaction(async tx => {
     const { imovelId, observacao, ...dados } = d;
     const cliente = "cliente" in dados ? dados.cliente : undefined;
     const clienteExistenteId = "clienteId" in dados ? dados.clienteId : undefined;
-    const { responsavelId, finalidadeImovel, orcamento, bairrosInteresse, origem } = dados;
-    await validarVinculos(tx, { clienteId: clienteExistenteId, responsavelId });
+    const { finalidadeImovel, orcamento, bairrosInteresse, origem } = dados;
+    const responsavelId=corretorId??dados.responsavelId;
+    await validarVinculos(tx, { clienteId: clienteExistenteId, responsavelId },corretorId);
     const imovel = await snapshot(tx, imovelId ?? undefined);
-    const clienteId = cliente ? (await criarClienteNaTransacao(tx, cliente)).id : clienteExistenteId;
+    const clienteId = cliente ? (await criarClienteNaTransacao(tx, cliente,corretorId)).id : clienteExistenteId;
     const campos = { responsavelId, finalidadeImovel, orcamento, bairrosInteresse, origem };
     // Sem imóvel vinculado, preserve a finalidade escolhida pelo administrador.
     const lead = await tx.lead.create({
@@ -89,23 +99,24 @@ export async function criarLead(d: z.infer<typeof leadCreateSchema>, adminId: st
     return lead;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
-export async function editarLead(id:string,d:z.infer<typeof leadPatchSchema>,adminId:string) {
+export async function editarLead(id:string,d:z.infer<typeof leadPatchSchema>,adminId:string,corretorId?:string) {
   return prisma.$transaction(async tx=>{
     const atual=await tx.lead.findUnique({where:{id}});
-    if(!atual) throw notFound();
+    if(!atual || (corretorId && atual.responsavelId!==corretorId)) throw notFound();
+    if(corretorId)d={...d,responsavelId:corretorId};
     if(d.clienteId===null && !atual.chaveIdempotencia) throw new CrmError(400,"Lead manual exige cliente.");
     if(d.imovelId!==undefined && atual.chaveIdempotencia) throw new CrmError(400,"O imóvel original da captação deve ser preservado.");
-    await validarVinculos(tx,d);
+    await validarVinculos(tx,d,corretorId);
     const {imovelId,...campos}=d;
     const lead=await tx.lead.update({where:{id},data:{...campos,...await snapshot(tx,imovelId)},include});
     await nota(tx,id,adminId,"ATUALIZACAO",d.responsavelId!==undefined?"Dados atualizados, incluindo responsável.":"Dados da oportunidade atualizados.");
     return lead;
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
 }
-export async function alterarEtapa(id:string,d:z.infer<typeof etapaPatchSchema>,adminId:string) {
+export async function alterarEtapa(id:string,d:z.infer<typeof etapaPatchSchema>,adminId:string,corretorId?:string) {
   return prisma.$transaction(async tx=>{
     const atual=await tx.lead.findUnique({where:{id}});
-    if(!atual) throw notFound();
+    if(!atual || (corretorId && atual.responsavelId!==corretorId)) throw notFound();
     const status=d.etapa==="FECHADO"?"CONCLUIDO":d.etapa==="PERDIDO"?"NAO_CONVERTIDO":d.etapa==="NOVO_LEAD"?"ENCAMINHADO":"EM_ATENDIMENTO";
     const lead=await tx.lead.update({where:{id},data:{etapa:d.etapa,status,
       atendimentoIniciadoEm:atual.atendimentoIniciadoEm??(d.etapa!=="NOVO_LEAD"&&d.etapa!=="PERDIDO"?new Date():null),
@@ -117,11 +128,11 @@ export async function alterarEtapa(id:string,d:z.infer<typeof etapaPatchSchema>,
     return lead;
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
 }
-export async function adicionarNota(id:string,descricao:string,adminId:string) {
+export async function adicionarNota(id:string,descricao:string,adminId:string,corretorId?:string) {
   return prisma.$transaction(async tx=>{
-    if(!await tx.lead.findUnique({where:{id}})) throw notFound();
+    if(!await tx.lead.findUnique({where:{id,...(corretorId?{responsavelId:corretorId}:{})}})) throw notFound();
     await nota(tx,id,adminId,"OBSERVACAO",descricao);
-  });
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
 }
 export async function excluirLead(id:string) {
   const r=await prisma.lead.deleteMany({where:{id}});
@@ -141,16 +152,16 @@ export async function excluirCliente(id: string) {
   }
 }
 
-export async function identificarLead(id: string, dados: { cliente: z.infer<typeof clienteSchema> } | { clienteId: string }, adminId: string) {
+export async function identificarLead(id: string, dados: { cliente: z.infer<typeof clienteSchema> } | { clienteId: string }, adminId: string,corretorId?:string,comAgenda=true) {
   await prisma.$transaction(async tx => {
     const lead = await tx.lead.findUnique({ where: { id } });
-    if (!lead) throw notFound();
+    if (!lead || (corretorId && lead.responsavelId!==corretorId)) throw notFound();
     if (lead.clienteId) throw new CrmError(409, "Este lead já possui cliente.");
-    const clienteId = "cliente" in dados ? (await criarClienteNaTransacao(tx, dados.cliente)).id : dados.clienteId;
-    await validarVinculos(tx, { clienteId });
+    const clienteId = "cliente" in dados ? (await criarClienteNaTransacao(tx, dados.cliente,corretorId)).id : dados.clienteId;
+    await validarVinculos(tx, { clienteId }, "cliente" in dados?undefined:corretorId);
     const resultado = await tx.lead.updateMany({ where: { id, clienteId: null }, data: { clienteId } });
     if (!resultado.count) throw new CrmError(409, "Este lead já possui cliente.");
     await nota(tx, id, adminId, "ATUALIZACAO", "Cliente identificado.");
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-  return detalheLead(id);
+  return detalheLead(id,corretorId,comAgenda);
 }

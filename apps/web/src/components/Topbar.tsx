@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import Icon from "./Icon";
 import type { AuthenticatedAdmin } from "../services/auth-api";
 
@@ -26,6 +27,9 @@ export default function Topbar({
   onLogout,
   isLoggingOut,
 }: TopbarProps) {
+  const [agora,setAgora]=useState(()=>new Date());
+  useEffect(()=>{const id=window.setInterval(()=>setAgora(new Date()),30000);return()=>window.clearInterval(id);},[]);
+  const data=new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short",year:"numeric",timeZone:"America/Sao_Paulo"}).format(agora);
   return (
     <header className="sticky top-0 z-20 flex h-[72px] items-center justify-between border-b border-on-primary/15 bg-primary px-4 backdrop-blur sm:px-6 lg:px-8">
       <div className="flex min-w-0 items-center gap-3">
@@ -40,7 +44,7 @@ export default function Topbar({
         </button>
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-on-primary">
-            Painel administrativo
+            {admin.corretorId?"Painel do corretor":"Painel administrativo"}
           </p>
           <p className="mt-0.5 hidden text-xs text-on-primary sm:block">
             Gestão do portfólio imobiliário
@@ -51,7 +55,7 @@ export default function Topbar({
       <div className="flex items-center gap-3 sm:gap-5">
         <div className="hidden items-center gap-2 text-sm text-on-primary md:flex">
           <Icon name="calendar" className="size-[17px] text-on-primary" />
-          <span>24 nov, 2026</span>
+          <span>{data}</span>
         </div>
         <span className="hidden h-8 w-px bg-on-primary/20 sm:block" />
         <div className="flex items-center gap-2.5">

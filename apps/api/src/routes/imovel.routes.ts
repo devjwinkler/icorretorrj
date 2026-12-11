@@ -12,7 +12,7 @@ import {
   listarOpcoesFiltrosImoveisController,
   listarOpcoesFiltrosImoveisPublicosController,
 } from "../controllers/imovel.controller.js";
-import { requireAuthenticatedAdmin } from "../middlewares/auth.middleware.js";
+import { requireAuthenticatedUser, requireAdmin, requirePermissao } from "../middlewares/auth.middleware.js";
 import { requireCsrfToken } from "../middlewares/csrf.middleware.js";
 import {
   receberFotosParaAdicionar,
@@ -37,7 +37,7 @@ imovelRoutes.post(
 );
 imovelRoutes.post("/contato", registrarContatoGeralPublicoController);
 
-imovelRoutes.use("/admin/imoveis", requireAuthenticatedAdmin);
+imovelRoutes.use("/admin/imoveis", requireAuthenticatedUser, requirePermissao("imoveis"));
 
 imovelRoutes.get("/admin/imoveis", listarImoveisController);
 imovelRoutes.get(
@@ -47,15 +47,17 @@ imovelRoutes.get(
 imovelRoutes.get("/admin/imoveis/:id", buscarImovelPorIdController);
 imovelRoutes.post(
   "/admin/imoveis",
+  requirePermissao("imoveis_criar"),
   requireCsrfToken,
   receberImagensDoImovel,
   criarImovelController,
 );
 imovelRoutes.post(
   "/admin/imoveis/:id/fotos",
+  requirePermissao("imoveis_editar"),
   requireCsrfToken,
   receberFotosParaAdicionar,
   adicionarFotosImovelController,
 );
-imovelRoutes.put("/admin/imoveis/:id", requireCsrfToken, atualizarImovelController);
-imovelRoutes.delete("/admin/imoveis/:id", requireCsrfToken, excluirImovelController);
+imovelRoutes.put("/admin/imoveis/:id", requirePermissao("imoveis_editar"), requireCsrfToken, atualizarImovelController);
+imovelRoutes.delete("/admin/imoveis/:id", requireAdmin, requireCsrfToken, excluirImovelController);

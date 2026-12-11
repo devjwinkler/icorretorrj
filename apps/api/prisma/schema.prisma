@@ -59,6 +59,9 @@ model Admin {
   ultimoLoginEm            DateTime?      @map("ultimo_login_em")
   criadoEm                 DateTime       @default(now()) @map("criado_em")
   atualizadoEm             DateTime       @updatedAt @map("atualizado_em")
+  corretorId               String?        @unique @map("corretor_id") @db.Uuid
+  corretor                 Corretor?      @relation(fields: [corretorId], references: [id], onDelete: Restrict)
+  permissoes               String[]       @default([])
   imoveisCriados           Imovel[]
   configuracoesAtualizadas Configuracao[]
   sessoes                  Sessao[]
@@ -235,6 +238,7 @@ model Corretor {
   leads        Lead[]
   leadsResponsaveis Lead[] @relation("CrmResponsavel")
   crmVisitas LeadVisita[]
+  conta Admin?
 
   @@index([ativo, criadoEm, id], map: "corretores_fila_idx")
   @@map("corretores")

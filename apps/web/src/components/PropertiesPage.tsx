@@ -40,6 +40,7 @@ const EMPTY_FILTER_OPTIONS: OpcoesFiltrosImoveisApi = {
 };
 
 interface PropertiesPageProps {
+  canCreate?:boolean; canEdit?:boolean; canDelete?:boolean;
   onReauthenticate: () => void;
 }
 
@@ -265,7 +266,7 @@ function PublishedBadge({ published }: { published: boolean }) {
 }
 
 export default function PropertiesPage({
-  onReauthenticate,
+  onReauthenticate, canCreate=true, canEdit=true, canDelete=true,
 }: PropertiesPageProps) {
   const [properties, setProperties] = useState<PropertyListing[]>([]);
   const [page, setPage] = useState(1);
@@ -545,14 +546,14 @@ export default function PropertiesPage({
               Consulte os imóveis cadastrados; novos imóveis são publicados ao salvar.
             </p>
           </div>
-          <button
+          {canCreate&&<button
             type="button"
             onClick={() => setDialog({ kind: "new" })}
             className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-on-primary shadow-sm transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
           >
             <Icon name="plus" className="size-[18px]" />
             Novo imóvel
-          </button>
+          </button>}
         </div>
 
         {feedback && (
@@ -820,7 +821,7 @@ export default function PropertiesPage({
                           <Icon name="eye" className="size-4" />
                           Detalhes
                         </button>
-                        <button
+                        {canEdit&&<button
                           type="button"
                           onClick={() => void openEdit(property)}
                           disabled={isOpeningEdit}
@@ -828,15 +829,15 @@ export default function PropertiesPage({
                           className="inline-flex size-10 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition hover:bg-surface-muted hover:text-foreground"
                         >
                           <Icon name="edit" className="size-4" />
-                        </button>
-                        <button
+                        </button>}
+                        {canDelete&&<button
                           type="button"
                           onClick={() => setDialog({ kind: "delete", property })}
                           aria-label={`Excluir ${property.title}`}
                           className="inline-flex size-10 items-center justify-center rounded-lg border border-error-border bg-error-soft text-error-strong transition hover:bg-error-border"
                         >
                           <Icon name="trash" className="size-4" />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
@@ -879,7 +880,7 @@ export default function PropertiesPage({
                     <Icon name="eye" className="size-4" />
                     Detalhes
                   </button>
-                  <button
+                  {canEdit&&<button
                     type="button"
                     onClick={() => void openEdit(property)}
                     disabled={isOpeningEdit}
@@ -887,15 +888,15 @@ export default function PropertiesPage({
                   >
                     <Icon name="edit" className="size-4" />
                     Editar
-                  </button>
-                  <button
+                  </button>}
+                  {canDelete&&<button
                     type="button"
                     onClick={() => setDialog({ kind: "delete", property })}
                     className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-error-border bg-error-soft px-2 text-xs font-semibold text-error-strong"
                   >
                     <Icon name="trash" className="size-4" />
                     Excluir
-                  </button>
+                  </button>}
                 </div>
               </article>
             ))}
@@ -939,6 +940,7 @@ export default function PropertiesPage({
       </section>
 
       <PropertyDialog
+        canEdit={canEdit} canDelete={canDelete}
         dialog={dialog}
         onClose={() => setDialog(null)}
         onEdit={(property) => void openEdit(property)}

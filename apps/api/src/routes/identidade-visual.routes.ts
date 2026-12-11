@@ -4,14 +4,14 @@ import {
   buscarIdentidadeVisualController,
   salvarIdentidadeVisualController,
 } from "../controllers/identidade-visual.controller.js";
-import { requireAuthenticatedAdmin } from "../middlewares/auth.middleware.js";
+import { requireAuthenticatedAdmin, requireAuthenticatedUser } from "../middlewares/auth.middleware.js";
 import { requireCsrfToken } from "../middlewares/csrf.middleware.js";
 
 export const identidadeVisualRoutes = Router();
 
 identidadeVisualRoutes.get(
   "/admin/configuracoes/identidade-visual",
-  requireAuthenticatedAdmin,
+  requireAuthenticatedUser,
   buscarIdentidadeVisualController,
 );
 identidadeVisualRoutes.put(
